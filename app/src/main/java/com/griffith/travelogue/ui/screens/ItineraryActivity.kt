@@ -1,4 +1,4 @@
-package com.griffith.travelogue
+package com.griffith.travelogue.ui.screens
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +38,9 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.griffith.travelogue.data.ActivityStatus
+import com.griffith.travelogue.data.TravelActivity
+import com.griffith.travelogue.data.TravelogueStore
 
 class ItineraryActivity : ComponentActivity(){
 
@@ -102,13 +105,15 @@ fun ItineraryScreen(tripName:String,
                 // in the shared TravelogueStore.
                 if(title.isNotBlank()){
                     TravelogueStore.addActivity(
-                        TravelActivity(tripName = tripName,
-                        title = title,
-                        date = date,
-                        time = time,
-                        notes = notes,
-                        city = city,
-                        country = country)
+                        TravelActivity(
+                            tripName = tripName,
+                            title = title,
+                            date = date,
+                            time = time,
+                            notes = notes,
+                            city = city,
+                            country = country
+                        )
                     )
                 }
             }

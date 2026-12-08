@@ -1,4 +1,4 @@
-package com.griffith.travelogue
+package com.griffith.travelogue.ui.screens
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +38,8 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import com.griffith.travelogue.data.TravelPlace
+import com.griffith.travelogue.data.TravelogueStore
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 
 class PlacesActivity : ComponentActivity(){
@@ -97,7 +99,8 @@ fun PlacesScreen(tripName:String,
                 // status WANT TO VISIT and stores it in TravelogueStore.
                 if(placeName.isNotBlank()){
                     TravelogueStore.addPlace(
-                        TravelPlace(tripName = tripName,
+                        TravelPlace(
+                            tripName = tripName,
                             name = placeName,
                             category = placeCategory,
                             city = placeCity,

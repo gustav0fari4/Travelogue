@@ -1,4 +1,4 @@
-package com.griffith.travelogue
+package com.griffith.travelogue.data
 
 import androidx.compose.runtime.mutableStateListOf
 

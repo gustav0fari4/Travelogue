@@ -12,19 +12,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Travelogue">
 
-        <activity android:name=".CreateTripActivity"
-            android:exported="false"/>"
-        <activity android:name=".TripDashboardActivity"
+        <activity android:name=".ui.screens.CreateTripActivity"
             android:exported="false"/>
-        <activity android:name=".ItineraryActivity"
+        <activity android:name=".ui.screens.TripDashboardActivity"
             android:exported="false"/>
-        <activity android:name=".AddActivityActivity"
+        <activity android:name=".ui.screens.ItineraryActivity"
             android:exported="false"/>
-        <activity android:name=".PlacesActivity"
+        <activity android:name=".ui.screens.AddActivityActivity"
             android:exported="false"/>
-        <activity android:name=".AddPlaceActivity"
+        <activity android:name=".ui.screens.PlacesActivity"
             android:exported="false"/>
-        <activity android:name=".PlaceDetailsActivity"
+        <activity android:name=".ui.screens.AddPlaceActivity"
+            android:exported="false"/>
+        <activity android:name=".ui.screens.PlaceDetailsActivity"
             android:exported="false"/>
 
 

@@ -1,4 +1,4 @@
-package com.griffith.travelogue
+package com.griffith.travelogue.ui.screens
 
 import android.content.Intent
 import android.os.Bundle

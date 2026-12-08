@@ -1,4 +1,4 @@
-package com.griffith.travelogue
+package com.griffith.travelogue.ui.screens
 
 import android.app.Activity
 import android.content.Intent
@@ -9,38 +9,31 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.griffith.travelogue.ui.components.TravelogueButton
+import com.griffith.travelogue.ui.components.TravelogueHeader
+import com.griffith.travelogue.ui.components.TravelogueTextField
+import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -125,6 +118,21 @@ private fun formatActivityTimeInput(input: String): String {
     }
 }
 
+// Validates time using the 24-hour format (HH:mm).
+private fun isValidActivityTime(time: String): Boolean {
+
+    if (!Regex("""\d{2}:\d{2}""").matches(time)) {
+        return false
+    }
+
+    val parts = time.split(":")
+
+    val hours = parts[0].toIntOrNull() ?: return false
+    val minutes = parts[1].toIntOrNull() ?: return false
+
+    return hours in 0..23 && minutes in 0..59
+}
+
 class AddActivityActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?){
@@ -146,35 +154,8 @@ fun AddActivityScreen(){
     val activity = LocalActivity.current
 
     // App colours used to keep the form consistent with the other screens.
-    val backgroundColor = Color(0xFFF7F8FA)
-    val primaryBlue = Color(0xFF1565C0)
-    val secondaryTextColor = Color(0xFF444444)
-    val inputTextColor = Color(0xFF1D2939)
-    val errorColor = Color(0xFFB3261E)
-
-    // Shared styling for all input fields on this screen.
-    // Darker input text improves readability on physical devices.
-    val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = inputTextColor,
-        unfocusedTextColor = inputTextColor,
-
-        focusedBorderColor = primaryBlue,
-        unfocusedBorderColor = Color(0xFF7A7A7A),
-
-        focusedLabelColor = primaryBlue,
-        unfocusedLabelColor = secondaryTextColor,
-
-        focusedPlaceholderColor = Color(0xFF777777),
-        unfocusedPlaceholderColor = Color(0xFF777777),
-
-        cursorColor = primaryBlue,
-
-        errorTextColor = inputTextColor,
-        errorBorderColor = errorColor,
-        errorCursorColor = errorColor,
-        errorLabelColor = errorColor,
-        errorSupportingTextColor = errorColor
-    )
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val secondaryTextColor = TravelogueSecondaryText
 
     // Stores the values entered by the user in the activity form.
     var activityTitle by remember { mutableStateOf("") }
@@ -200,42 +181,34 @@ fun AddActivityScreen(){
     val activityTimeIsComplete =
         activityTime.length == 5
 
+    val activityTimeIsValid =
+        isValidActivityTime(activityTime)
+
+    val activityTimeHasError =
+        activityTimeIsComplete && !activityTimeIsValid
+
+
     // The activity can only be added when all required fields are complete
     // and the date has passed calendar validation.
     val canAddActivity =
         activityTitle.isNotBlank() &&
                 activityDateIsValid &&
-                activityTimeIsComplete
+                activityTimeIsValid
 
     // Main scrollable layout for the Add Activity screen.
     Column(modifier = Modifier.fillMaxSize()
-        .fillMaxSize()
         .background(backgroundColor)
         .verticalScroll(rememberScrollState())
         .navigationBarsPadding()
         .padding(start = 24.dp, top = 56.dp, end = 24.dp, bottom = 32.dp)
     ){
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ){
-            // Returns to the Itinerary screen without creating an activity.
-            TextButton(onClick = { activity?.finish() }){
-                Text(text = "←",
-                    color = primaryBlue,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
+        // Header with back navigation.
+        TravelogueHeader(
+            title = "ADD ACTIVITY",
+            onBackClick = {
+                activity?.finish()
             }
-
-            Spacer(modifier = Modifier.width(4.dp))
-
-            Text(text = "ADD ACTIVITY",
-                color = primaryBlue,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        )
 
         Text(text = "Add something to your travel schedule.",
             color = secondaryTextColor,
@@ -245,103 +218,96 @@ fun AddActivityScreen(){
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        OutlinedTextField(value = activityTitle,
+        TravelogueTextField(
+            value = activityTitle,
             onValueChange = { activityTitle = it },
-            label = { Text("Activity") },
-            placeholder = { Text("e.g. Visit Tokyo Tower") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            colors = textFieldColors,
-            modifier = Modifier.fillMaxWidth()
+            label = "Activity",
+            placeholder = "e.g. Visit Tokyo Tower"
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Date input automatically adds "/" and displays an error
-        // when a complete but invalid date is entered.
-        OutlinedTextField(value = activityDate,
-            onValueChange = { newValue -> activityDate = formatActivityDateInput(newValue) },
-            label = { Text("Date") },
-            placeholder = { Text("DD/MM/YYYY") },
-            supportingText = {
-                if (activityDateHasError) {
-                    Text(
-                        text = "Enter a valid date between " +
-                                "$MINIMUM_ACTIVITY_YEAR and " +
-                                "$MAXIMUM_ACTIVITY_YEAR."
-                    )
-                } else {
-                    Text(
-                        text = "Type only the numbers. " +
-                                "The slashes are added automatically.",
-                        color = secondaryTextColor
-                    )
-                }
+        // Date input automatically adds "/" and validates the entered date.
+        TravelogueTextField(
+            value = activityDate,
+            onValueChange = {
+                activityDate = formatActivityDateInput(it)
             },
+            label = "Date",
+            placeholder = "DD/MM/YYYY",
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
             isError = activityDateHasError,
-            singleLine = true,
-            colors = textFieldColors,
-            modifier = Modifier.fillMaxWidth()
+            supportingText = if (activityDateHasError) {
+                "Enter a valid date between $MINIMUM_ACTIVITY_YEAR and $MAXIMUM_ACTIVITY_YEAR."
+            } else {
+                "Type only the numbers. The slashes are added automatically."
+            }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Time input uses a numeric keyboard and automatically adds ":".
-        OutlinedTextField(value = activityTime,
-            onValueChange = { newValue -> activityTime = formatActivityTimeInput(newValue) },
-            label = { Text("Time") },
-            placeholder = { Text("e.g. 09:00") },
-            supportingText = {
-                Text(
-                    text = "Type only the numbers. " +
-                            "The colon is added automatically.",
-                    color = secondaryTextColor
-                )
+        // Time input automatically adds ":".
+        TravelogueTextField(
+            value = activityTime,
+            onValueChange = {
+                activityTime = formatActivityTimeInput(it)
             },
+            label = "Time",
+            placeholder = "e.g. 09:00",
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            colors = textFieldColors,
-            modifier = Modifier.fillMaxWidth()
-        )
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            isError = activityTimeHasError,
+            supportingText = if (activityTimeHasError) {
+                "Enter a valid time between 00:00 and 23:59."
+            } else {
+                "Type only the numbers. The colon is added automatically."
+            }        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        OutlinedTextField(value = activityNotes,
+        TravelogueTextField(
+            value = activityNotes,
             onValueChange = { activityNotes = it },
-            label = { Text("Notes (optional)") },
-            placeholder = { Text("e.g. Tickets already booked") },
+            label = "Notes (optional)",
+            placeholder = "e.g. Tickets already booked",
+            singleLine = false,
             minLines = 3,
             maxLines = 5,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            colors = textFieldColors,
-            modifier = Modifier.fillMaxWidth()
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences
+            )
         )
 
         Spacer(modifier = Modifier.height(28.dp))
 
         // Returns the completed activity data to ItineraryActivity.
-        Button(onClick = {
-            // Packages the activity data so ItineraryActivity can receive it.
-            val resultIntent = Intent().apply {
+        TravelogueButton(
+            text = "ADD TO ITINERARY",
+            enabled = canAddActivity,
+            onClick = {
+
+                // Packages the activity data for ItineraryActivity.
+                val resultIntent = Intent().apply {
                     putExtra("activityTitle", activityTitle.trim())
                     putExtra("activityDate", activityDate)
                     putExtra("activityTime", activityTime)
                     putExtra("activityNotes", activityNotes.trim())
                 }
-            // Sends the activity back to the previous screen and closes this screen.
-            activity?.setResult(Activity.RESULT_OK, resultIntent)
+
+                // Sends the activity back to the previous screen.
+                activity?.setResult(
+                    Activity.RESULT_OK,
+                    resultIntent
+                )
+
                 activity?.finish()
-            },
-            enabled = canAddActivity,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = primaryBlue),
-            shape = RoundedCornerShape(12.dp)
-        ){
-            Text(text = "ADD TO ITINERARY",
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-        }
+            }
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 

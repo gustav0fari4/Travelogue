@@ -2,10 +2,24 @@ package com.griffith.travelogue.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Primary brand colours
+val TravelogueBlue = Color(0xFF1565C0)
+val TravelogueDarkBlue = Color(0xFF0D47A1)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Background and surfaces
+val TravelogueBackground = Color(0xFFF7F8FA)
+val TravelogueSurface = Color(0xFFFFFFFF)
+
+// Text colours
+val TravelogueText = Color(0xFF1D2939)
+val TravelogueSecondaryText = Color(0xFF444444)
+
+// Input field colours
+val TravelogueBorder = Color(0xFF7A7A7A)
+val TraveloguePlaceholder = Color(0xFF777777)
+
+// Feedback colours
+val TravelogueError = Color(0xFFB3261E)
+
+// Button and icon colours
+val TravelogueOnPrimary = Color(0xFFFFFFFF)
