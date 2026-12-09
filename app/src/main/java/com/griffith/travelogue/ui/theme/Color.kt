@@ -23,3 +23,6 @@ val TravelogueError = Color(0xFFB3261E)
 
 // Button and icon colours
 val TravelogueOnPrimary = Color(0xFFFFFFFF)
+
+// Activity and place visited status
+val TravelogueVisitedGreen = Color(0xFF2E7D32)

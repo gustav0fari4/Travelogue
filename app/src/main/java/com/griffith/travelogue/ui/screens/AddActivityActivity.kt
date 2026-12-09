@@ -35,9 +35,8 @@ import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.components.TravelogueTextField
 import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.griffith.travelogue.utils.formatDateInput
+import com.griffith.travelogue.utils.parseDate
 
 // Defines the acceptable year range for activity dates.
 private const val MINIMUM_ACTIVITY_YEAR = 1900
@@ -62,58 +61,6 @@ private fun formatActivityDateInput(input: String): String {
             "${digits.take(2)}/" +
                     "${digits.substring(2, 4)}/" +
                     digits.drop(4)
-        }
-    }
-}
-
-// Validates that the activity date is a real calendar date
-// and that the year is within the accepted range.
-private fun parseActivityDate(date: String): Date? {
-
-    if (date.length != 10) {
-        return null
-    }
-
-    val year = date
-        .takeLast(4)
-        .toIntOrNull()
-
-    if (
-        year == null ||
-        year !in MINIMUM_ACTIVITY_YEAR..MAXIMUM_ACTIVITY_YEAR
-    ) {
-        return null
-    }
-
-    val formatter = SimpleDateFormat(
-        "dd/MM/yyyy",
-        Locale.getDefault()
-    )
-
-    // Prevents invalid dates such as 31/11/2026
-    // from being automatically corrected by the formatter.
-    formatter.isLenient = false
-
-    return try {
-        formatter.parse(date)
-    } catch (exception: Exception) {
-        null
-    }
-}
-
-// Formats numeric input into HH:mm.
-// Example: 0930 becomes 09:30.
-private fun formatActivityTimeInput(input: String): String {
-
-    val digits = input
-        .filter { it.isDigit() }
-        .take(4)
-
-    return when {
-        digits.length <= 2 -> digits
-
-        else -> {
-            "${digits.take(2)}:${digits.drop(2)}"
         }
     }
 }
@@ -168,7 +115,7 @@ fun AddActivityScreen(){
         activityDate.length == 10
 
     val activityDateParsed =
-        parseActivityDate(activityDate)
+        parseDate(activityDate)
 
     val activityDateIsValid =
         activityDateIsComplete &&
@@ -253,7 +200,7 @@ fun AddActivityScreen(){
         TravelogueTextField(
             value = activityTime,
             onValueChange = {
-                activityTime = formatActivityTimeInput(it)
+                activityDate = formatDateInput(it)
             },
             label = "Time",
             placeholder = "e.g. 09:00",

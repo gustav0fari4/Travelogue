@@ -18,20 +18,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.griffith.travelogue.ui.components.TravelogueButton
 import com.griffith.travelogue.ui.screens.CreateTripActivity
+import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 
 class MainActivity : ComponentActivity() {
@@ -67,10 +67,10 @@ fun HomeScreen(
 ){
 
     // Shared colours used to maintain visual consistency across the app.
-    val backgroundColor = Color(0xFFF7F8FA)
-    val primaryBlue = Color(0xFF1565C0)
-    val titleColor = Color(0xFF1D2939)
-    val secondaryTextColor = Color(0xFF444444)
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val primaryBlue = MaterialTheme.colorScheme.primary
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val secondaryTextColor = TravelogueSecondaryText
 
     // Main container for the Travelogue home screen.
     Box(modifier = Modifier
@@ -109,7 +109,7 @@ fun HomeScreen(
             // Displays the initial empty state before the user creates a trip.
             Card(modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
 
                 Column(modifier = Modifier.fillMaxWidth().padding(28.dp),
@@ -135,17 +135,11 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Starts the trip creation flow using the callback
-                    // provided by MainActivity.
-                    Button(onClick = onCreateTripClick,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryBlue),
-                        shape = RoundedCornerShape(12.dp)){
-
-                        Text(text = "CREATE A NEW TRIP",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold)
-                    }
+                    // Opens the Create Trip screen.
+                    TravelogueButton(
+                        text = "CREATE A NEW TRIP",
+                        onClick = onCreateTripClick
+                    )
                 }
             }
 
