@@ -2,6 +2,18 @@ package com.griffith.travelogue.data
 
 import androidx.compose.runtime.mutableStateListOf
 
+// Represents a trip created by the user.
+// Each trip has its own identity and travel information.
+data class TravelTrip(
+    val id: Long = System.currentTimeMillis(),
+    val name: String,
+    val country: String,
+    val city: String,
+    val startDate: String,
+    val endDate: String,
+    val notes: String
+)
+
 // Represents the current state of an itinerary activity.
 enum class ActivityStatus {
     PLANNED,
@@ -38,10 +50,21 @@ data class TravelPlace(val id: Long = System.currentTimeMillis(),
 
 // Provides a shared in-memory data store for activities and places.
 // mutableStateListOf allows Jetpack Compose screens to react to changes.
-object TravelogueStore{
+object TravelogueStore {
 
+    // Stores trips created by the user.
+    val trips = mutableStateListOf<TravelTrip>()
+
+    // Stores itinerary activities.
     val activities = mutableStateListOf<TravelActivity>()
+
+    // Stores places associated with trips.
     val places = mutableStateListOf<TravelPlace>()
+
+    // Adds a new trip to the shared collection.
+    fun addTrip(travelTrip: TravelTrip) {
+        trips.add(travelTrip)
+    }
 
     // Returns only the activities that belong to the selected trip.
     fun activitiesForTrip(tripName: String): List<TravelActivity>{

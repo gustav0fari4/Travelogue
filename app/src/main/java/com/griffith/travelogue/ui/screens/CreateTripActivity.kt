@@ -37,6 +37,8 @@ import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
+import com.griffith.travelogue.data.TravelTrip
+import com.griffith.travelogue.data.TravelogueStore
 
 // Defines the accepted year range for trip dates.
 private const val MINIMUM_TRIP_YEAR = 1900
@@ -247,6 +249,18 @@ fun CreateTripScreen() {
             text = "CREATE TRIP",
             enabled = canCreateTrip,
             onClick = {
+
+                // Saves the newly created trip.
+                TravelogueStore.addTrip(
+                    TravelTrip(
+                        name = tripName.trim(),
+                        country = country.trim(),
+                        city = city.trim(),
+                        startDate = startDate.trim(),
+                        endDate = endDate.trim(),
+                        notes = notes.trim()
+                    )
+                )
 
                 // Packages the trip information for the dashboard screen.
                 val intent = Intent(
