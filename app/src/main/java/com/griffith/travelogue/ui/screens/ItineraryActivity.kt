@@ -48,6 +48,8 @@ class ItineraryActivity : ComponentActivity(){
 
         enableEdgeToEdge()
 
+        // Receives the unique ID of the current trip.
+        val tripId = intent.getLongExtra("tripId", 0L)
         // Receives the current trip information from TripDashboardActivity.
         val tripName = intent.getStringExtra("tripName") ?: ""
         val city = intent.getStringExtra("city") ?: ""
@@ -58,6 +60,7 @@ class ItineraryActivity : ComponentActivity(){
         setContent {
             TravelogueTheme {
                 ItineraryScreen(
+                    tripId = tripId,
                     tripName = tripName,
                     city = city,
                     country = country,
@@ -70,7 +73,8 @@ class ItineraryActivity : ComponentActivity(){
 }
 
 @Composable
-fun ItineraryScreen(tripName:String,
+fun ItineraryScreen(tripId: Long,
+                    tripName:String,
                     city:String,
                     country:String,
                     startDate:String,
@@ -83,7 +87,7 @@ fun ItineraryScreen(tripName:String,
     val secondaryTextColor = TravelogueSecondaryText
 
     // Retrieves only the activities associated with the current trip.
-    val tripActivities = TravelogueStore.activitiesForTrip(tripName)
+    val tripActivities = TravelogueStore.activitiesForTrip(tripId)
 
     // Opens AddActivityActivity and receives the completed
     // activity data when the user returns to this screen.
@@ -104,6 +108,7 @@ fun ItineraryScreen(tripName:String,
                     TravelogueStore.addActivity(
                         TravelActivity(
                             tripName = tripName,
+                            tripId = tripId,
                             title = title,
                             date = date,
                             time = time,
@@ -340,6 +345,7 @@ fun ItineraryScreenPreview(){
 
     TravelogueTheme{
         ItineraryScreen(
+            tripId = 1L,
             tripName = "Japan Holiday",
             city = "Tokyo",
             country = "Japan",

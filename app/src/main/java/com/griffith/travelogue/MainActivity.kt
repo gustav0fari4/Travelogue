@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                             this,
                             TripDashboardActivity::class.java
                         ).apply {
+                            putExtra("tripId", trip.id)
                             putExtra("tripName", trip.name)
                             putExtra("country", trip.country)
                             putExtra("city", trip.city)

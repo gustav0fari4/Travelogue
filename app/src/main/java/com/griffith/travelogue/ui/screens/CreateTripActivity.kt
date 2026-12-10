@@ -39,6 +39,7 @@ import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
 import com.griffith.travelogue.data.TravelTrip
 import com.griffith.travelogue.data.TravelogueStore
+import com.griffith.travelogue.data.TravelCity
 
 // Defines the accepted year range for trip dates.
 private const val MINIMUM_TRIP_YEAR = 1900
@@ -250,15 +251,25 @@ fun CreateTripScreen() {
             enabled = canCreateTrip,
             onClick = {
 
-                // Saves the newly created trip.
-                TravelogueStore.addTrip(
-                    TravelTrip(
-                        name = tripName.trim(),
-                        country = country.trim(),
-                        city = city.trim(),
-                        startDate = startDate.trim(),
-                        endDate = endDate.trim(),
-                        notes = notes.trim()
+                // Creates the trip with a unique ID.
+                val newTrip = TravelTrip(
+                    name = tripName.trim(),
+                    country = country.trim(),
+                    city = city.trim(),
+                    startDate = startDate.trim(),
+                    endDate = endDate.trim(),
+                    notes = notes.trim()
+                )
+
+                // Saves the trip.
+                TravelogueStore.addTrip(newTrip)
+
+                // Registers the initial city of the trip.
+                TravelogueStore.addCity(
+                    TravelCity(
+                        tripId = newTrip.id,
+                        name = city.trim(),
+                        country = country.trim()
                     )
                 )
 
@@ -267,6 +278,7 @@ fun CreateTripScreen() {
                     activity,
                     TripDashboardActivity::class.java
                 ).apply {
+                    putExtra("tripId", newTrip.id)
                     putExtra("tripName", tripName.trim())
                     putExtra("country", country.trim())
                     putExtra("city", city.trim())

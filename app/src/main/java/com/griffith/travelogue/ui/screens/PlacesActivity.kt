@@ -48,6 +48,8 @@ class PlacesActivity : ComponentActivity(){
 
         enableEdgeToEdge()
 
+        // Receives the unique ID of the current trip.
+        val tripId = intent.getLongExtra("tripId", 0L)
         // Receives the current trip information from TripDashboardActivity.
         val tripName = intent.getStringExtra("tripName") ?: ""
         val city = intent.getStringExtra("city") ?: ""
@@ -56,6 +58,7 @@ class PlacesActivity : ComponentActivity(){
         setContent {
             TravelogueTheme {
                 PlacesScreen(
+                    tripId = tripId,
                     tripName = tripName,
                     city = city,
                     country = country
@@ -66,7 +69,8 @@ class PlacesActivity : ComponentActivity(){
 }
 
 @Composable
-fun PlacesScreen(tripName:String,
+fun PlacesScreen(tripId: Long,
+                 tripName:String,
                 city: String,
                 country: String) {
 
@@ -77,7 +81,7 @@ fun PlacesScreen(tripName:String,
     val secondaryTextColor = TravelogueSecondaryText
 
     // Retrieves only the places associated with the current trip.
-    val tripPlaces = TravelogueStore.placesForTrip(tripName)
+    val tripPlaces = TravelogueStore.placesForTrip(tripId)
 
     // Opens AddPlaceActivity and receives the completed
     // place information when the user returns to this screen.
@@ -98,6 +102,7 @@ fun PlacesScreen(tripName:String,
                     TravelogueStore.addPlace(
                         TravelPlace(
                             tripName = tripName,
+                            tripId = tripId,
                             name = placeName,
                             category = placeCategory,
                             city = placeCity,
@@ -353,6 +358,7 @@ fun PlacesScreenPreview(){
 
     TravelogueTheme{
         PlacesScreen(
+            tripId = 1L,
             tripName = "Japan Dream",
             city = "Tokyo",
             country = "Japan"

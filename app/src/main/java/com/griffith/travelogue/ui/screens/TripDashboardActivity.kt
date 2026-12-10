@@ -27,10 +27,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.griffith.travelogue.MainActivity
+import com.griffith.travelogue.data.TravelogueStore
+import com.griffith.travelogue.ui.components.TravelogueButton
 import com.griffith.travelogue.ui.components.TravelogueDashboardCard
 import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.griffith.travelogue.data.TravelCity
+import com.griffith.travelogue.ui.components.TravelogueTextField
 
 class TripDashboardActivity : ComponentActivity() {
 
@@ -39,6 +48,8 @@ class TripDashboardActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        // Receives the unique ID of the current trip.
+        val tripId = intent.getLongExtra("tripId", 0L)
         // Receives the trip information created in CreateTripActivity.
         val tripName = intent.getStringExtra("tripName") ?: ""
         val country = intent.getStringExtra("country") ?: ""
@@ -50,6 +61,7 @@ class TripDashboardActivity : ComponentActivity() {
         setContent {
             TravelogueTheme {
                 TripDashboardScreen(
+                    tripId = tripId,
                     tripName = tripName,
                     country = country,
                     city = city,
@@ -66,6 +78,7 @@ class TripDashboardActivity : ComponentActivity() {
 // and provides navigation to Itinerary and Places.
 @Composable
 fun TripDashboardScreen(
+    tripId: Long,
     tripName: String,
     country: String,
     city: String,
@@ -80,6 +93,19 @@ fun TripDashboardScreen(
     val backgroundColor = MaterialTheme.colorScheme.background
     val titleColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = TravelogueSecondaryText
+
+    // Retrieves the cities associated with the current trip.
+    val tripCities = TravelogueStore.citiesForTrip(tripId)
+
+    // Controls the visibility of the Add City form.
+    var showAddCityForm by remember {
+        mutableStateOf(false)
+    }
+
+    // Stores the name of the new city.
+    var newCityName by remember {
+        mutableStateOf("")
+    }
 
     // Main scrollable layout for the Trip Dashboard.
     Column(modifier = Modifier.fillMaxSize()
@@ -120,6 +146,69 @@ fun TripDashboardScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
+        // Displays all destinations associated with the current trip.
+        Text(
+            text = "DESTINATIONS",
+            color = titleColor,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        tripCities.forEach { travelCity ->
+
+            Text(
+                text = "📍 ${travelCity.name}",
+                color = secondaryTextColor,
+                fontSize = 16.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        // Shows or hides the Add City form.
+        TravelogueButton(
+            text = if (showAddCityForm) "CANCEL" else "+ ADD CITY",
+            onClick = {
+                showAddCityForm = !showAddCityForm
+                newCityName = ""
+            }
+        )
+
+        if (showAddCityForm) {
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            TravelogueTextField(
+                value = newCityName,
+                onValueChange = { newCityName = it },
+                label = "City",
+                placeholder = "e.g. Kyoto"
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            TravelogueButton(
+                text = "SAVE CITY",
+                enabled = newCityName.isNotBlank(),
+                onClick = {
+                    TravelogueStore.addCity(
+                        TravelCity(
+                            tripId = tripId,
+                            name = newCityName.trim(),
+                            country = country
+                        )
+                    )
+
+                    newCityName = ""
+                    showAddCityForm = false
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         Text(text = "YOUR TRIP",
             color = titleColor,
             fontSize = 18.sp,
@@ -139,6 +228,7 @@ fun TripDashboardScreen(
                     activity,
                     ItineraryActivity::class.java
                 ).apply {
+                    putExtra("tripId", tripId)
                     putExtra("tripName", tripName)
                     putExtra("city", city)
                     putExtra("country", country)
@@ -164,6 +254,7 @@ fun TripDashboardScreen(
                     activity,
                     PlacesActivity::class.java
                 ).apply {
+                    putExtra("tripId", tripId)
                     putExtra("tripName", tripName)
                     putExtra("city", city)
                     putExtra("country", country)
@@ -199,6 +290,24 @@ fun TripDashboardScreen(
                 )
             }
         }
+        // Space between Trip Notes and the Home button.
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Returns directly to the Home screen.
+        TravelogueButton(
+            text = "BACK TO HOME",
+            onClick = {
+                val intent = Intent(
+                    activity,
+                    MainActivity::class.java
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+
+                activity?.startActivity(intent)
+            }
+        )
     }
 }
 
@@ -208,6 +317,7 @@ fun TripDashboardScreenPreview(){
 
     TravelogueTheme{
         TripDashboardScreen(
+            tripId = 1L,
             tripName = "Japan Holiday",
             country = "Japan",
             city = "Tokyo",

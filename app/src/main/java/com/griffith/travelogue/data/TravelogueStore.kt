@@ -5,13 +5,24 @@ import androidx.compose.runtime.mutableStateListOf
 // Represents a trip created by the user.
 // Each trip has its own identity and travel information.
 data class TravelTrip(
-    val id: Long = System.currentTimeMillis(),
+    val id: Long = TravelogueStore.generateId(),
     val name: String,
     val country: String,
     val city: String,
     val startDate: String,
     val endDate: String,
     val notes: String
+)
+
+// Represents a city included in a trip.
+// Each city belongs to a specific trip.
+data class TravelCity(
+    val id: Long = TravelogueStore.generateId(),
+    val tripId: Long,
+    val name: String,
+    val country: String,
+    val startDate: String = "",
+    val endDate: String = ""
 )
 
 // Represents the current state of an itinerary activity.
@@ -22,8 +33,9 @@ enum class ActivityStatus {
 
 // Stores the information required for an itinerary activity.
 // New activities are PLANNED by default.
-data class TravelActivity(val id: Long = System.currentTimeMillis(),
+data class TravelActivity(val id: Long = TravelogueStore.generateId(),
                           val tripName: String,
+                          val tripId: Long = 0L,
                           val title: String,
                           val date: String,
                           val time: String,
@@ -36,8 +48,9 @@ data class TravelActivity(val id: Long = System.currentTimeMillis(),
 // Stores information about a place associated with a trip.
 // sourceActivityId links a Place to an itinerary activity when
 // the Place was created automatically after an activity was visited.
-data class TravelPlace(val id: Long = System.currentTimeMillis(),
+data class TravelPlace(val id: Long = TravelogueStore.generateId(),
                        val tripName: String,
+                       val tripId: Long = 0L,
                        val name: String,
                        val category: String,
                        val city: String,
@@ -52,6 +65,14 @@ data class TravelPlace(val id: Long = System.currentTimeMillis(),
 // mutableStateListOf allows Jetpack Compose screens to react to changes.
 object TravelogueStore {
 
+    // Generates unique IDs for trips, activities and places.
+    private var nextId = System.currentTimeMillis()
+
+    @Synchronized
+    fun generateId(): Long {
+        return nextId++
+    }
+
     // Stores trips created by the user.
     val trips = mutableStateListOf<TravelTrip>()
 
@@ -61,22 +82,37 @@ object TravelogueStore {
     // Stores places associated with trips.
     val places = mutableStateListOf<TravelPlace>()
 
+    // Stores cities associated with trips.
+    val cities = mutableStateListOf<TravelCity>()
+
     // Adds a new trip to the shared collection.
     fun addTrip(travelTrip: TravelTrip) {
         trips.add(travelTrip)
     }
 
-    // Returns only the activities that belong to the selected trip.
-    fun activitiesForTrip(tripName: String): List<TravelActivity>{
-        return activities.filter{
-             it.tripName == tripName
+    // Adds a city to an existing trip.
+    fun addCity(travelCity: TravelCity) {
+        cities.add(travelCity)
+    }
+
+    // Returns only cities belonging to the selected trip.
+    fun citiesForTrip(tripId: Long): List<TravelCity> {
+        return cities.filter {
+            it.tripId == tripId
         }
     }
 
-    // Returns only the places that belong to the selected trip.
-    fun placesForTrip(tripName: String): List<TravelPlace>{
-        return places.filter{
-            it.tripName == tripName
+    // Returns only activities associated with the selected trip ID.
+    fun activitiesForTrip(tripId: Long): List<TravelActivity> {
+        return activities.filter {
+            it.tripId == tripId
+        }
+    }
+
+    // Returns only places associated with the selected trip ID.
+    fun placesForTrip(tripId: Long): List<TravelPlace> {
+        return places.filter {
+            it.tripId == tripId
         }
     }
 
@@ -118,6 +154,7 @@ object TravelogueStore {
             places.add(
                 TravelPlace(
                     tripName = currentActivity.tripName,
+                    tripId = currentActivity.tripId,
                     name = currentActivity.title,
                     category = "Itinerary activity",
                     city = currentActivity.city,
