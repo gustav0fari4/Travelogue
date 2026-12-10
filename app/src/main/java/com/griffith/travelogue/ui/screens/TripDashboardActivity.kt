@@ -40,6 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.griffith.travelogue.data.TravelCity
 import com.griffith.travelogue.ui.components.TravelogueTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.griffith.travelogue.utils.formatDateInput
+import com.griffith.travelogue.utils.parseDate
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.AlertDialog
 
 class TripDashboardActivity : ComponentActivity() {
 
@@ -102,10 +110,70 @@ fun TripDashboardScreen(
         mutableStateOf(false)
     }
 
+    // Stores the ID of the city currently being edited.
+    // Null means the form is creating a new city.
+    var editingCityId by remember {
+        mutableStateOf<Long?>(null)
+    }
+
+    // Stores the city selected for deletion.
+    // Null means no deletion confirmation is open.
+    var cityPendingDeletion by remember {
+        mutableStateOf<TravelCity?>(null)
+    }
+
     // Stores the name of the new city.
     var newCityName by remember {
         mutableStateOf("")
     }
+
+    // Stores the validation message for duplicate cities.
+    var cityErrorMessage by remember {
+        mutableStateOf("")
+    }
+
+    // Stores the arrival date for the new city.
+    var newCityStartDate by remember {
+        mutableStateOf("")
+    }
+
+    // Stores the departure date for the new city.
+    var newCityEndDate by remember {
+        mutableStateOf("")
+    }
+
+    // Parses the overall trip dates.
+    val tripStartParsed = parseDate(startDate)
+    val tripEndParsed = parseDate(endDate)
+
+    // Parses the new city dates.
+    val cityStartParsed = parseDate(newCityStartDate)
+    val cityEndParsed = parseDate(newCityEndDate)
+
+    // Dates are optional, but must be provided together.
+    val cityDatesAreEmpty =
+        newCityStartDate.isBlank() && newCityEndDate.isBlank()
+
+    val cityDatesAreComplete =
+        newCityStartDate.isNotBlank() && newCityEndDate.isNotBlank()
+
+    // Checks that both dates are valid and within the trip period.
+    val cityDateRangeIsValid =
+        cityStartParsed != null &&
+                cityEndParsed != null &&
+                tripStartParsed != null &&
+                tripEndParsed != null &&
+                !cityEndParsed.before(cityStartParsed) &&
+                !cityStartParsed.before(tripStartParsed) &&
+                !cityEndParsed.after(tripEndParsed)
+
+    // Enables saving when dates are empty or form a valid range.
+    val canSaveCity =
+        newCityName.isNotBlank() &&
+                (
+                        cityDatesAreEmpty ||
+                                (cityDatesAreComplete && cityDateRangeIsValid)
+                        )
 
     // Main scrollable layout for the Trip Dashboard.
     Column(modifier = Modifier.fillMaxSize()
@@ -158,13 +226,70 @@ fun TripDashboardScreen(
 
         tripCities.forEach { travelCity ->
 
-            Text(
-                text = "📍 ${travelCity.name}",
-                color = secondaryTextColor,
-                fontSize = 16.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "📍 ${travelCity.name}",
+                    color = secondaryTextColor,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f)
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = {
+                        // Loads the selected city into the form.
+                        editingCityId = travelCity.id
+                        newCityName = travelCity.name
+                        newCityStartDate = travelCity.startDate
+                        newCityEndDate = travelCity.endDate
+
+                        cityErrorMessage = ""
+                        showAddCityForm = true
+                    }
+                ) {
+                    Text(
+                        text = "EDIT",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                // Prevents deleting the trip's primary city.
+                TextButton(
+                    enabled = !travelCity.name.equals(
+                        city,
+                        ignoreCase = true
+                    ),
+                    onClick = {
+                        cityPendingDeletion = travelCity
+                    }
+                ) {
+                    Text(
+                        text = "DELETE",
+                        color = if (travelCity.name.equals(city, ignoreCase = true)) {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
+            }
+
+                // Displays the city dates when available.
+            if (
+                travelCity.startDate.isNotBlank() &&
+                travelCity.endDate.isNotBlank()
+            ) {
+                Text(
+                    text = "${travelCity.startDate} - ${travelCity.endDate}",
+                    color = secondaryTextColor,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 24.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         // Shows or hides the Add City form.
@@ -172,7 +297,13 @@ fun TripDashboardScreen(
             text = if (showAddCityForm) "CANCEL" else "+ ADD CITY",
             onClick = {
                 showAddCityForm = !showAddCityForm
+
+                // Clears all fields when opening or cancelling.
                 newCityName = ""
+                newCityStartDate = ""
+                newCityEndDate = ""
+                editingCityId = null
+                cityErrorMessage = ""
             }
         )
 
@@ -182,29 +313,108 @@ fun TripDashboardScreen(
 
             TravelogueTextField(
                 value = newCityName,
-                onValueChange = { newCityName = it },
+                onValueChange = {
+                    newCityName = it
+                    cityErrorMessage = ""
+                },
                 label = "City",
                 placeholder = "e.g. Kyoto"
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Optional arrival date for the city.
+            TravelogueTextField(
+                value = newCityStartDate,
+                onValueChange = {
+                    newCityStartDate = formatDateInput(it)
+                },
+                label = "Arrival Date (optional)",
+                placeholder = "DD/MM/YYYY",
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Optional departure date for the city.
+            TravelogueTextField(
+                value = newCityEndDate,
+                onValueChange = {
+                    newCityEndDate = formatDateInput(it)
+                },
+                label = "Departure Date (optional)",
+                placeholder = "DD/MM/YYYY",
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                )
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             TravelogueButton(
-                text = "SAVE CITY",
-                enabled = newCityName.isNotBlank(),
+                text = if (editingCityId != null) "SAVE CHANGES" else "SAVE CITY",
+                enabled = canSaveCity,
                 onClick = {
-                    TravelogueStore.addCity(
-                        TravelCity(
-                            tripId = tripId,
-                            name = newCityName.trim(),
-                            country = country
-                        )
-                    )
 
-                    newCityName = ""
-                    showAddCityForm = false
+                    val citySaved = if (editingCityId != null) {
+
+                        // Updates the existing city without creating a duplicate.
+                        TravelogueStore.updateCity(
+                            TravelCity(
+                                id = editingCityId!!,
+                                tripId = tripId,
+                                name = newCityName.trim(),
+                                country = country,
+                                startDate = newCityStartDate,
+                                endDate = newCityEndDate
+                            )
+                        )
+
+                    } else {
+
+                        // Adds a new city.
+                        TravelogueStore.addCity(
+                            TravelCity(
+                                tripId = tripId,
+                                name = newCityName.trim(),
+                                country = country,
+                                startDate = newCityStartDate,
+                                endDate = newCityEndDate
+                            )
+                        )
+                    }
+
+                    if (citySaved) {
+
+                        // Clears the form after saving.
+                        newCityName = ""
+                        newCityStartDate = ""
+                        newCityEndDate = ""
+                        editingCityId = null
+                        cityErrorMessage = ""
+                        showAddCityForm = false
+
+                    } else {
+                        cityErrorMessage = "This city name is already in your trip."
+                    }
                 }
             )
+
+            if (cityErrorMessage.isNotBlank()) {
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = cityErrorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 14.sp
+                )
+            }
+
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -308,6 +518,50 @@ fun TripDashboardScreen(
                 activity?.startActivity(intent)
             }
         )
+
+        // Shows a confirmation dialog before deleting a city.
+        cityPendingDeletion?.let { selectedCity ->
+
+            AlertDialog(
+                onDismissRequest = {
+                    cityPendingDeletion = null
+                },
+                title = {
+                    Text("Delete City")
+                },
+                text = {
+                    Text(
+                        "Are you sure you want to delete ${selectedCity.name}? " +
+                                "This action cannot be undone."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            TravelogueStore.deleteCity(selectedCity.id)
+
+                            // Closes the dialog.
+                            cityPendingDeletion = null
+                        }
+                    ) {
+                        Text(
+                            text = "DELETE",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            cityPendingDeletion = null
+                        }
+                    ) {
+                        Text("CANCEL")
+                    }
+                }
+            )
+        }
+
     }
 }
 

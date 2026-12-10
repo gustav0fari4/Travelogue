@@ -90,9 +90,72 @@ object TravelogueStore {
         trips.add(travelTrip)
     }
 
-    // Adds a city to an existing trip.
-    fun addCity(travelCity: TravelCity) {
+    // Adds a city only if it does not already exist in the same trip.
+    fun addCity(travelCity: TravelCity): Boolean {
+
+        val cityAlreadyExists = cities.any {
+            it.tripId == travelCity.tripId &&
+                    it.name.trim().equals(
+                        travelCity.name.trim(),
+                        ignoreCase = true
+                    )
+        }
+
+        if (cityAlreadyExists) {
+            return false
+        }
+
         cities.add(travelCity)
+        return true
+    }
+
+    // Updates an existing city while preserving its unique ID.
+    // Prevents duplicate city names within the same trip.
+    fun updateCity(updatedCity: TravelCity): Boolean {
+
+        // Finds the city using its unique ID.
+        val cityIndex = cities.indexOfFirst {
+            it.id == updatedCity.id
+        }
+
+        // Stops if the city does not exist.
+        if (cityIndex == -1) {
+            return false
+        }
+
+        // Checks whether another city already uses the same name.
+        val cityAlreadyExists = cities.any {
+            it.tripId == updatedCity.tripId &&
+                    it.id != updatedCity.id &&
+                    it.name.trim().equals(
+                        updatedCity.name.trim(),
+                        ignoreCase = true
+                    )
+        }
+
+        if (cityAlreadyExists) {
+            return false
+        }
+
+        // Updates the city without creating a new entry.
+        cities[cityIndex] = updatedCity
+
+        return true
+    }
+
+    // Removes a city using its unique ID.
+    fun deleteCity(cityId: Long): Boolean {
+
+        val cityIndex = cities.indexOfFirst {
+            it.id == cityId
+        }
+
+        if (cityIndex == -1) {
+            return false
+        }
+
+        cities.removeAt(cityIndex)
+        return true
     }
 
     // Returns only cities belonging to the selected trip.
