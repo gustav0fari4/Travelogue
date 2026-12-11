@@ -102,9 +102,17 @@ fun ItineraryScreen(tripId: Long,
                 val time = data.getStringExtra("activityTime").orEmpty()
                 val notes = data.getStringExtra("activityNotes").orEmpty()
 
+                // Retrieves the destination selected in Add Activity.
+                val selectedCity = data.getStringExtra("activityCity").orEmpty()
+                val selectedCountry = data.getStringExtra("activityCountry").orEmpty()
+
                 // Creates a new TravelActivity and stores it
                 // in the shared TravelogueStore.
-                if(title.isNotBlank()){
+                if (
+                    title.isNotBlank() &&
+                    selectedCity.isNotBlank() &&
+                    selectedCountry.isNotBlank()
+                ) {
                     TravelogueStore.addActivity(
                         TravelActivity(
                             tripName = tripName,
@@ -113,8 +121,8 @@ fun ItineraryScreen(tripId: Long,
                             date = date,
                             time = time,
                             notes = notes,
-                            city = city,
-                            country = country
+                            city = selectedCity,
+                            country = selectedCountry
                         )
                     )
                 }
@@ -130,7 +138,8 @@ fun ItineraryScreen(tripId: Long,
             AddActivityActivity::class.java
         ).apply {
 
-            // Sends the current trip dates for validation.
+            // Identifies the trip and provides its date range.
+            putExtra("tripId", tripId)
             putExtra("tripStartDate", startDate)
             putExtra("tripEndDate", endDate)
         }
@@ -279,6 +288,7 @@ private fun ActivityCard(
     val visitedGreen = TravelogueVisitedGreen
     val titleColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = TravelogueSecondaryText
+
     // Determines the visual state and whether
     // the Mark as Visited action should still be available.
     val isVisited = travelActivity.status == ActivityStatus.VISITED
@@ -312,6 +322,15 @@ private fun ActivityCard(
                 color = titleColor,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
+            )
+
+            // Displays the destination associated with the activity.
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "📍 ${travelActivity.city}, ${travelActivity.country}",
+                color = secondaryTextColor,
+                fontSize = 14.sp
             )
 
             if (travelActivity.notes.isNotBlank()) {
