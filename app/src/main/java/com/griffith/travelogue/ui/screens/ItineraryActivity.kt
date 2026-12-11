@@ -122,9 +122,18 @@ fun ItineraryScreen(tripId: Long,
         }
     }
 
-    // Launches the Add Activity form and waits for a result.
-    fun openAddActivityScreen(){
-        val intent = Intent(activity, AddActivityActivity::class.java)
+    // Launches the Add Activity form with the trip date range.
+    fun openAddActivityScreen() {
+
+        val intent = Intent(
+            activity,
+            AddActivityActivity::class.java
+        ).apply {
+
+            // Sends the current trip dates for validation.
+            putExtra("tripStartDate", startDate)
+            putExtra("tripEndDate", endDate)
+        }
 
         addActivityLauncher.launch(intent)
     }
@@ -349,8 +358,8 @@ fun ItineraryScreenPreview(){
             tripName = "Japan Holiday",
             city = "Tokyo",
             country = "Japan",
-            startDate = "11/11/2023",
-            endDate = "26/11/2023"
+            startDate = "01/12/2026",
+            endDate = "20/12/2026"
         )
     }
 }

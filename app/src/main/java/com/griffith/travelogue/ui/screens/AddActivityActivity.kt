@@ -103,16 +103,26 @@ class AddActivityActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        // Receives the trip date range from ItineraryActivity.
+        val tripStartDate = intent.getStringExtra("tripStartDate") ?: ""
+        val tripEndDate = intent.getStringExtra("tripEndDate") ?: ""
+
         setContent {
             TravelogueTheme {
-                AddActivityScreen()
+                AddActivityScreen(
+                    tripStartDate = tripStartDate,
+                    tripEndDate = tripEndDate
+                )
             }
         }
     }
 }
 
 @Composable
-fun AddActivityScreen(){
+fun AddActivityScreen(
+    tripStartDate: String = "",
+    tripEndDate: String = ""
+) {
 
     val activity = LocalActivity.current
 
@@ -137,9 +147,22 @@ fun AddActivityScreen(){
         activityDateIsComplete &&
                 activityDateParsed != null
 
+    // Parses the trip date range.
+    val tripStartParsed = parseDate(tripStartDate)
+    val tripEndParsed = parseDate(tripEndDate)
+
+    // Checks whether the activity date is within the trip period.
+    val activityDateIsWithinTrip =
+        activityDateParsed != null &&
+                tripStartParsed != null &&
+                tripEndParsed != null &&
+                !activityDateParsed.before(tripStartParsed) &&
+                !activityDateParsed.after(tripEndParsed)
+
+    // Shows an error when the date is invalid or outside the trip period.
     val activityDateHasError =
         activityDateIsComplete &&
-                !activityDateIsValid
+                (!activityDateIsValid || !activityDateIsWithinTrip)
 
     val activityTimeIsComplete =
         activityTime.length == 5
@@ -156,6 +179,7 @@ fun AddActivityScreen(){
     val canAddActivity =
         activityTitle.isNotBlank() &&
                 activityDateIsValid &&
+                activityDateIsWithinTrip &&
                 activityTimeIsValid
 
     // Main scrollable layout for the Add Activity screen.
@@ -203,10 +227,18 @@ fun AddActivityScreen(){
                 keyboardType = KeyboardType.Number
             ),
             isError = activityDateHasError,
-            supportingText = if (activityDateHasError) {
-                "Enter a valid date between $MINIMUM_ACTIVITY_YEAR and $MAXIMUM_ACTIVITY_YEAR."
-            } else {
-                "Type only the numbers. The slashes are added automatically."
+            supportingText = when {
+                activityDateIsComplete && !activityDateIsValid -> {
+                    "Enter a valid date between $MINIMUM_ACTIVITY_YEAR and $MAXIMUM_ACTIVITY_YEAR."
+                }
+
+                activityDateIsComplete && !activityDateIsWithinTrip -> {
+                    "Activity date must be between $tripStartDate and $tripEndDate."
+                }
+
+                else -> {
+                    "Type only the numbers. The slashes are added automatically."
+                }
             }
         )
 
