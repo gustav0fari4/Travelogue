@@ -35,7 +35,6 @@ import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.components.TravelogueTextField
 import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
-import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
 
 // Defines the acceptable year range for activity dates.
@@ -61,6 +60,23 @@ private fun formatActivityDateInput(input: String): String {
             "${digits.take(2)}/" +
                     "${digits.substring(2, 4)}/" +
                     digits.drop(4)
+        }
+    }
+}
+
+// Formats numeric input into HH:mm.
+// Example: 0930 becomes 09:30.
+private fun formatActivityTimeInput(input: String): String {
+
+    val digits = input
+        .filter { it.isDigit() }
+        .take(4)
+
+    return when {
+        digits.length <= 2 -> digits
+
+        else -> {
+            "${digits.take(2)}:${digits.drop(2)}"
         }
     }
 }
@@ -200,7 +216,7 @@ fun AddActivityScreen(){
         TravelogueTextField(
             value = activityTime,
             onValueChange = {
-                activityDate = formatDateInput(it)
+                activityTime = formatActivityTimeInput(it)
             },
             label = "Time",
             placeholder = "e.g. 09:00",

@@ -1,6 +1,7 @@
 package com.griffith.travelogue.data
 
 import androidx.compose.runtime.mutableStateListOf
+import com.griffith.travelogue.utils.parseDate
 
 // Represents a trip created by the user.
 // Each trip has its own identity and travel information.
@@ -88,6 +89,165 @@ object TravelogueStore {
     // Adds a new trip to the shared collection.
     fun addTrip(travelTrip: TravelTrip) {
         trips.add(travelTrip)
+    }
+
+    // Updates an existing trip while preserving its unique ID.
+    fun updateTrip(updatedTrip: TravelTrip): Boolean {
+
+        // Finds the trip using its unique ID.
+        val tripIndex = trips.indexOfFirst {
+            it.id == updatedTrip.id
+        }
+
+        // Stops if the trip does not exist.
+        if (tripIndex == -1) {
+            return false
+        }
+
+        // Retrieves the original trip before updating it.
+        val originalTrip = trips[tripIndex]
+
+        // Validates the updated trip dates.
+        val newStartDate = parseDate(updatedTrip.startDate)
+        val newEndDate = parseDate(updatedTrip.endDate)
+
+        if (newStartDate == null || newEndDate == null ||
+            newEndDate.before(newStartDate)
+        ) {
+            return false
+        }
+
+        // Checks whether existing city dates fit within the new trip period.
+        val citiesHaveInvalidDates = cities.any { city ->
+
+            if (city.tripId != updatedTrip.id ||
+                (city.startDate.isBlank() && city.endDate.isBlank())
+            ) {
+                false
+            } else {
+                val cityStart = parseDate(city.startDate)
+                val cityEnd = parseDate(city.endDate)
+
+                cityStart == null ||
+                        cityEnd == null ||
+                        cityEnd.before(cityStart) ||
+                        cityStart.before(newStartDate) ||
+                        cityEnd.after(newEndDate)
+            }
+        }
+
+        // Prevents updating the trip if any city falls outside its dates.
+        if (citiesHaveInvalidDates) {
+            return false
+        }
+
+        // Finds the original primary city.
+        val primaryCityIndex = cities.indexOfFirst {
+            it.tripId == updatedTrip.id &&
+                    it.name.equals(originalTrip.city, ignoreCase = true)
+        }
+
+        // Prevents renaming the primary city to an existing destination.
+        val duplicatePrimaryCity = cities.any {
+            it.tripId == updatedTrip.id &&
+                    it.name.trim().equals(
+                        updatedTrip.city.trim(),
+                        ignoreCase = true
+                    ) &&
+                    cities.indexOf(it) != primaryCityIndex
+        }
+
+        if (duplicatePrimaryCity) {
+            return false
+        }
+
+        // Updates the primary city while preserving its ID.
+        if (primaryCityIndex != -1) {
+
+            val primaryCity = cities[primaryCityIndex]
+
+            cities[primaryCityIndex] = primaryCity.copy(
+                name = updatedTrip.city.trim(),
+                country = updatedTrip.country.trim()
+            )
+        }
+
+        // Updates the country for all destinations.
+        cities.indices.forEach { index ->
+
+            val currentCity = cities[index]
+
+            if (currentCity.tripId == updatedTrip.id) {
+                cities[index] = currentCity.copy(
+                    country = updatedTrip.country.trim()
+                )
+            }
+        }
+
+        // Updates the existing trip without creating a duplicate.
+        trips[tripIndex] = updatedTrip
+
+        // Updates the trip name in associated itinerary activities.
+        activities.indices.forEach { index ->
+
+            val currentActivity = activities[index]
+
+            if (currentActivity.tripId == updatedTrip.id) {
+                activities[index] = currentActivity.copy(
+                    tripName = updatedTrip.name,
+                    country = updatedTrip.country
+                )
+            }
+        }
+
+        // Updates the trip name in associated places.
+        places.indices.forEach { index ->
+
+            val currentPlace = places[index]
+
+            if (currentPlace.tripId == updatedTrip.id) {
+                places[index] = currentPlace.copy(
+                    tripName = updatedTrip.name,
+                    country = updatedTrip.country
+                )
+            }
+        }
+
+        return true
+    }
+
+    // Deletes a trip and all its associated data.
+    fun deleteTrip(tripId: Long): Boolean {
+
+        // Finds the trip using its unique ID.
+        val tripIndex = trips.indexOfFirst {
+            it.id == tripId
+        }
+
+        // Stops if the trip does not exist.
+        if (tripIndex == -1) {
+            return false
+        }
+
+        // Removes all cities associated with the trip.
+        cities.removeAll {
+            it.tripId == tripId
+        }
+
+        // Removes all itinerary activities associated with the trip.
+        activities.removeAll {
+            it.tripId == tripId
+        }
+
+        // Removes all places associated with the trip.
+        places.removeAll {
+            it.tripId == tripId
+        }
+
+        // Finally, removes the trip itself.
+        trips.removeAt(tripIndex)
+
+        return true
     }
 
     // Adds a city only if it does not already exist in the same trip.

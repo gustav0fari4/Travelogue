@@ -30,6 +30,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.griffith.travelogue.data.TravelCity
+import com.griffith.travelogue.data.TravelTrip
+import com.griffith.travelogue.data.TravelogueStore
 import com.griffith.travelogue.ui.components.TravelogueButton
 import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.components.TravelogueTextField
@@ -37,9 +40,6 @@ import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
-import com.griffith.travelogue.data.TravelTrip
-import com.griffith.travelogue.data.TravelogueStore
-import com.griffith.travelogue.data.TravelCity
 
 // Defines the accepted year range for trip dates.
 private const val MINIMUM_TRIP_YEAR = 1900
@@ -52,30 +52,74 @@ class  CreateTripActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        // Receives the trip ID when opening the screen in Edit Mode.
+        val editingTripId = if (intent.hasExtra("editingTripId")) {
+            intent.getLongExtra("editingTripId", 0L)
+        } else {
+            null
+        }
+
         setContent {
             TravelogueTheme {
-                CreateTripScreen()
+                CreateTripScreen(
+                    editingTripId = editingTripId
+                )
             }
         }
     }
 }
 
 @Composable
-fun CreateTripScreen() {
+fun CreateTripScreen(
+    editingTripId: Long? = null
+) {
 
     val activity = LocalActivity.current
+
+    // Determines whether the screen is creating or editing a trip.
+    val isEditMode = editingTripId != null
+
+    // Retrieves the existing trip when editing.
+    val existingTrip = TravelogueStore.trips.firstOrNull {
+        it.id == editingTripId
+    }
 
     // App colours used to keep the form consistent with the other screens.
     val backgroundColor = MaterialTheme.colorScheme.background
     val secondaryTextColor = TravelogueSecondaryText
 
-    // Stores the values entered by the user in the Create Trip form.
-    var tripName by remember { mutableStateOf("") }
-    var country by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf("") }
-    var endDate by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    // Stores the form values.
+// When editing, fields are initialized with existing trip data.
+// When creating, fields start empty.
+
+    var tripName by remember(editingTripId) {
+        mutableStateOf(existingTrip?.name ?: "")
+    }
+
+    var country by remember(editingTripId) {
+        mutableStateOf(existingTrip?.country ?: "")
+    }
+
+    var city by remember(editingTripId) {
+        mutableStateOf(existingTrip?.city ?: "")
+    }
+
+    var startDate by remember(editingTripId) {
+        mutableStateOf(existingTrip?.startDate ?: "")
+    }
+
+    var endDate by remember(editingTripId) {
+        mutableStateOf(existingTrip?.endDate ?: "")
+    }
+
+    var notes by remember(editingTripId) {
+        mutableStateOf(existingTrip?.notes ?: "")
+    }
+
+    // Stores validation feedback when updating a trip fails.
+    var editErrorMessage by remember {
+        mutableStateOf("")
+    }
 
     // Parses and validates both travel dates.
     // The trip cannot be created with invalid dates
@@ -136,13 +180,18 @@ fun CreateTripScreen() {
     ){
         // Header with back navigation.
         TravelogueHeader(
-            title = "CREATE TRIP",
+            title = if (isEditMode) "EDIT TRIP" else "CREATE TRIP",
             onBackClick = {
                 activity?.finish()
             }
         )
 
-        Text(text = "Let's plan your next adventure.",
+        Text(
+            text = if (isEditMode) {
+                "Update your trip details."
+            } else {
+                "Let's plan your next adventure."
+            },
             color = secondaryTextColor,
             fontSize = 15.sp,
             modifier = Modifier.padding(top = 4.dp)
@@ -247,9 +296,38 @@ fun CreateTripScreen() {
 
         // Creates the trip and opens the dashboard.
         TravelogueButton(
-            text = "CREATE TRIP",
+            text = if (isEditMode) "SAVE CHANGES" else "CREATE TRIP",
             enabled = canCreateTrip,
             onClick = {
+
+                // Updates the existing trip when editing.
+                if (isEditMode) {
+
+                    val tripToEdit = existingTrip ?: return@TravelogueButton
+
+                    val updatedTrip = tripToEdit.copy(
+                        name = tripName.trim(),
+                        country = country.trim(),
+                        city = city.trim(),
+                        startDate = startDate.trim(),
+                        endDate = endDate.trim(),
+                        notes = notes.trim()
+                    )
+
+                    val tripUpdated = TravelogueStore.updateTrip(updatedTrip)
+
+                    if (tripUpdated) {
+                        editErrorMessage = ""
+                        activity?.finish()
+                    } else {
+                        editErrorMessage =
+                            "Unable to save changes. Check that the primary city " +
+                                    "is not duplicated and that all city dates fit " +
+                                    "within the updated trip dates."
+                    }
+
+                    return@TravelogueButton
+                }
 
                 // Creates the trip with a unique ID.
                 val newTrip = TravelTrip(
@@ -291,9 +369,26 @@ fun CreateTripScreen() {
             }
         )
 
+        // Displays validation feedback when editing fails.
+        if (isEditMode && editErrorMessage.isNotBlank()) {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = editErrorMessage,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(text = "Trip details can be edited later.",
+        Text(
+            text = if (isEditMode) {
+                "Your changes will update the existing trip."
+            } else {
+                "Trip details can be edited later."
+            },
             color = secondaryTextColor,
             fontSize = 13.sp,
             modifier = Modifier.fillMaxWidth()
