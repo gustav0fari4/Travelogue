@@ -157,6 +157,28 @@ object TravelogueStore {
                     cities.indexOf(it) != primaryCityIndex
         }
 
+        // Checks whether existing activities remain within
+        // the updated trip date range.
+        val activitiesHaveInvalidDates = activities.any { travelActivity ->
+
+            if (travelActivity.tripId != updatedTrip.id) {
+                false
+            } else {
+
+                val activityDate = parseDate(travelActivity.date)
+
+                activityDate == null ||
+                        activityDate.before(newStartDate) ||
+                        activityDate.after(newEndDate)
+            }
+        }
+
+        // Prevents updating the trip if existing activities
+        // would fall outside the new travel period.
+        if (activitiesHaveInvalidDates) {
+            return false
+        }
+
         if (duplicatePrimaryCity) {
             return false
         }
@@ -253,6 +275,7 @@ object TravelogueStore {
     // Adds a city only if it does not already exist in the same trip.
     fun addCity(travelCity: TravelCity): Boolean {
 
+        // Checks whether the city already exists in this trip.
         val cityAlreadyExists = cities.any {
             it.tripId == travelCity.tripId &&
                     it.name.trim().equals(
@@ -265,7 +288,9 @@ object TravelogueStore {
             return false
         }
 
+        // Adds the new city.
         cities.add(travelCity)
+
         return true
     }
 
@@ -283,6 +308,55 @@ object TravelogueStore {
             return false
         }
 
+        // Retrieves the original city before updating it.
+        val originalCity = cities[cityIndex]
+
+        // Parses the updated city dates.
+        val cityStartDate = parseDate(updatedCity.startDate)
+        val cityEndDate = parseDate(updatedCity.endDate)
+
+        // Both dates must be empty or form a valid range.
+        val cityDatesAreEmpty =
+            updatedCity.startDate.isBlank() &&
+                    updatedCity.endDate.isBlank()
+
+        val cityDatesAreValid =
+            cityStartDate != null &&
+                    cityEndDate != null &&
+                    !cityEndDate.before(cityStartDate)
+
+        if (!cityDatesAreEmpty && !cityDatesAreValid) {
+            return false
+        }
+
+        // Checks whether existing activities remain within the city's dates.
+        if (!cityDatesAreEmpty) {
+
+            val activitiesOutsideCityDates = activities.any { travelActivity ->
+
+                if (
+                    travelActivity.tripId != updatedCity.tripId ||
+                    !travelActivity.city.equals(
+                        originalCity.name,
+                        ignoreCase = true
+                    )
+                ) {
+                    false
+                } else {
+
+                    val activityDate = parseDate(travelActivity.date)
+
+                    activityDate == null ||
+                            activityDate.before(cityStartDate) ||
+                            activityDate.after(cityEndDate)
+                }
+            }
+
+            if (activitiesOutsideCityDates) {
+                return false
+            }
+        }
+
         // Checks whether another city already uses the same name.
         val cityAlreadyExists = cities.any {
             it.tripId == updatedCity.tripId &&
@@ -297,8 +371,46 @@ object TravelogueStore {
             return false
         }
 
-        // Updates the city without creating a new entry.
+        // Updates the city while preserving its unique ID.
         cities[cityIndex] = updatedCity
+
+        // Updates activities associated with the original city.
+        activities.indices.forEach { index ->
+
+            val currentActivity = activities[index]
+
+            if (
+                currentActivity.tripId == updatedCity.tripId &&
+                currentActivity.city.equals(
+                    originalCity.name,
+                    ignoreCase = true
+                )
+            ) {
+                activities[index] = currentActivity.copy(
+                    city = updatedCity.name,
+                    country = updatedCity.country
+                )
+            }
+        }
+
+        // Updates places associated with the original city.
+        places.indices.forEach { index ->
+
+            val currentPlace = places[index]
+
+            if (
+                currentPlace.tripId == updatedCity.tripId &&
+                currentPlace.city.equals(
+                    originalCity.name,
+                    ignoreCase = true
+                )
+            ) {
+                places[index] = currentPlace.copy(
+                    city = updatedCity.name,
+                    country = updatedCity.country
+                )
+            }
+        }
 
         return true
     }
@@ -311,6 +423,26 @@ object TravelogueStore {
         }
 
         if (cityIndex == -1) {
+            return false
+        }
+
+        // Retrieves the city selected for deletion.
+        val cityToDelete = cities[cityIndex]
+
+        // Checks whether the city has associated activities.
+        val hasActivities = activities.any {
+            it.tripId == cityToDelete.tripId &&
+                    it.city.equals(cityToDelete.name, ignoreCase = true)
+        }
+
+        // Checks whether the city has associated places.
+        val hasPlaces = places.any {
+            it.tripId == cityToDelete.tripId &&
+                    it.city.equals(cityToDelete.name, ignoreCase = true)
+        }
+
+        // Prevents deleting a city that contains activities or places.
+        if (hasActivities || hasPlaces) {
             return false
         }
 

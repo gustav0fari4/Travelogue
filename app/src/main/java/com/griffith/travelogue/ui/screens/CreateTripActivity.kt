@@ -322,8 +322,8 @@ fun CreateTripScreen(
                     } else {
                         editErrorMessage =
                             "Unable to save changes. Check that the primary city " +
-                                    "is not duplicated and that all city dates fit " +
-                                    "within the updated trip dates."
+                                    "is not duplicated and that all existing city dates " +
+                                    "and itinerary activities fit within the updated trip dates."
                     }
 
                     return@TravelogueButton

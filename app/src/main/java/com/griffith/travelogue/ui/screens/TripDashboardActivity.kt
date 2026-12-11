@@ -140,6 +140,11 @@ fun TripDashboardScreen(
         mutableStateOf<TravelCity?>(null)
     }
 
+    // Stores feedback when a city cannot be deleted.
+    var cityDeletionError by remember {
+        mutableStateOf("")
+    }
+
     // Stores the name of the new city.
     var newCityName by remember {
         mutableStateOf("")
@@ -429,7 +434,9 @@ fun TripDashboardScreen(
                         showAddCityForm = false
 
                     } else {
-                        cityErrorMessage = "This city name is already in your trip."
+                        cityErrorMessage =
+                            "Unable to save city. Check that the city name is not duplicated " +
+                                    "and that all existing activities fit within the selected dates."
                     }
                 }
             )
@@ -636,6 +643,42 @@ fun TripDashboardScreen(
             )
         }
 
+        // Displays feedback when city deletion is rejected.
+        if (cityDeletionError.isNotBlank()) {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = cityDeletionError,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
+        }
+
+        // Displays an error dialog when city deletion is rejected.
+        if (cityDeletionError.isNotBlank()) {
+
+            AlertDialog(
+                onDismissRequest = {
+                    cityDeletionError = ""
+                },
+                title = {
+                    Text("Unable to Delete City")
+                },
+                text = {
+                    Text(cityDeletionError)
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            cityDeletionError = ""
+                        }
+                    ) {
+                        Text("OK")
+                    }
+                }
+            )
+        }
 
         // Shows a confirmation dialog before deleting a city.
         cityPendingDeletion?.let { selectedCity ->
@@ -656,9 +699,18 @@ fun TripDashboardScreen(
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            TravelogueStore.deleteCity(selectedCity.id)
 
-                            // Closes the dialog.
+                            val cityDeleted = TravelogueStore.deleteCity(selectedCity.id)
+
+                            if (cityDeleted) {
+                                cityDeletionError = ""
+                            } else {
+                                cityDeletionError =
+                                    "This city cannot be deleted because it has " +
+                                            "associated activities or places."
+                            }
+
+                            // Closes the confirmation dialog.
                             cityPendingDeletion = null
                         }
                     ) {
