@@ -35,9 +35,10 @@
             android:exported="false"/>
         <activity android:name=".ui.screens.PlaceDetailsActivity"
             android:exported="false"/>
-
-
-
+        <!-- Displays the selected trip's places on a map. -->
+        <activity
+            android:name=".ui.screens.TripMapActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

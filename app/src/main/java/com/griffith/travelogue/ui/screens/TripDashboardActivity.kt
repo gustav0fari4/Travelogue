@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,38 +17,38 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.griffith.travelogue.MainActivity
-import com.griffith.travelogue.data.TravelogueStore
-import com.griffith.travelogue.ui.components.TravelogueButton
-import com.griffith.travelogue.ui.components.TravelogueDashboardCard
-import com.griffith.travelogue.ui.components.TravelogueHeader
-import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
-import com.griffith.travelogue.ui.theme.TravelogueTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.griffith.travelogue.data.TravelCity
-import com.griffith.travelogue.ui.components.TravelogueTextField
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.griffith.travelogue.MainActivity
+import com.griffith.travelogue.data.TravelCity
+import com.griffith.travelogue.data.TravelogueStore
+import com.griffith.travelogue.ui.components.TravelogueButton
+import com.griffith.travelogue.ui.components.TravelogueDashboardCard
+import com.griffith.travelogue.ui.components.TravelogueHeader
+import com.griffith.travelogue.ui.components.TravelogueTextField
+import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
+import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.AlertDialog
+import kotlin.jvm.java
 
 class TripDashboardActivity : ComponentActivity() {
 
@@ -642,6 +643,28 @@ fun TripDashboardScreen(
                 }
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Card for accessing the trip map.
+        TravelogueDashboardCard(
+            title = "TRIP MAP",
+            description = "Explore all your saved places on a map.",
+            buttonText = "OPEN MAP",
+            onClick = {
+
+                // Opens the map for the selected trip.
+                val intent = Intent(
+                    activity,
+                    TripMapActivity::class.java
+                ).apply {
+                    putExtra("tripId", tripId)
+                    putExtra("tripName", currentTripName)
+                }
+
+                activity?.startActivity(intent)
+            }
+        )
 
         // Displays feedback when city deletion is rejected.
         if (cityDeletionError.isNotBlank()) {
