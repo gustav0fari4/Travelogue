@@ -40,6 +40,14 @@ import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.ui.theme.TravelogueVisitedGreen
+import android.content.Context
+import android.location.Address
+import android.location.Geocoder
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executors
+import kotlin.collections.firstOrNull
 
 class PlacesActivity : ComponentActivity(){
 
@@ -64,6 +72,85 @@ class PlacesActivity : ComponentActivity(){
                     country = country
                 )
             }
+        }
+    }
+}
+
+// Converts a place address into geographic coordinates.
+// Runs asynchronously to avoid blocking the user interface.
+private fun findPlaceCoordinates(
+    context: Context,
+    placeName: String,
+    address: String,
+    city: String,
+    country: String,
+    onResult: (Double?, Double?) -> Unit
+) {
+    // Prioritizes the address and geographic context.
+    val fullAddress = listOf(
+        address.ifBlank { placeName },
+        city,
+        country
+    ).filter { it.isNotBlank() }
+        .joinToString(", ")
+
+    val geocoder = Geocoder(context)
+    val mainHandler = Handler(Looper.getMainLooper())
+
+    if (!Geocoder.isPresent()) {
+        onResult(null, null)
+        return
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+
+        geocoder.getFromLocationName(
+            fullAddress,
+            1,
+            object : Geocoder.GeocodeListener {
+
+                override fun onGeocode(addresses: List<Address>) {
+                    val location = addresses.firstOrNull()
+
+                    mainHandler.post {
+                        onResult(
+                            location?.latitude,
+                            location?.longitude
+                        )
+                    }
+                }
+
+                override fun onError(errorMessage: String?) {
+                    mainHandler.post {
+                        onResult(null, null)
+                    }
+                }
+            }
+        )
+
+    } else {
+
+        val executor = Executors.newSingleThreadExecutor()
+
+        executor.execute {
+            @Suppress("DEPRECATION")
+            val location = try {
+                geocoder.getFromLocationName(
+                    fullAddress,
+                    1
+                )?.firstOrNull()
+            } catch (e: Exception) {
+                null
+            }
+
+            mainHandler.post {
+                onResult(
+                    location?.latitude,
+                    location?.longitude
+                )
+            }
+
+            executor.shutdown()
         }
     }
 }
@@ -93,38 +180,66 @@ fun PlacesScreen(tripId: Long,
                 val placeName = data.getStringExtra("placeName").orEmpty()
                 val placeCategory = data.getStringExtra("placeCategory").orEmpty()
                 val placeCity = data.getStringExtra("placeCity").orEmpty()
+
+                // Receives the country entered for this specific place.
+                val placeCountry = data.getStringExtra("placeCountry").orEmpty()
+
                 val placeAddress = data.getStringExtra("placeAddress").orEmpty()
                 val placeNotes = data.getStringExtra("placeNotes").orEmpty()
 
                 // Creates a new manual Place with the initial
                 // status WANT TO VISIT and stores it in TravelogueStore.
-                if(placeName.isNotBlank()){
-                    TravelogueStore.addPlace(
-                        TravelPlace(
-                            tripName = tripName,
-                            tripId = tripId,
-                            name = placeName,
-                            category = placeCategory,
-                            city = placeCity,
-                            country = country,
-                            address = placeAddress,
-                            notes = placeNotes,
-                            visited = false,
+                if (placeName.isNotBlank()) {
 
-                            // Temporary coordinates for testing Tokyo Tower.
-                            latitude = if (placeName.equals("Tokyo Tower", ignoreCase = true)) {
-                                35.6586
-                            } else {
-                                null
-                            },
-
-                            longitude = if (placeName.equals("Tokyo Tower", ignoreCase = true)) {
-                                139.7454
-                            } else {
-                                null
-                            }
-                        )
+                    // Saves the place immediately, without waiting for geocoding.
+                    val newPlace = TravelPlace(
+                        tripName = tripName,
+                        tripId = tripId,
+                        name = placeName,
+                        category = placeCategory,
+                        city = placeCity,
+                        country = placeCountry,
+                        address = placeAddress,
+                        notes = placeNotes,
+                        visited = false
                     )
+
+                    TravelogueStore.addPlace(newPlace)
+
+                    // Searches for coordinates asynchronously.
+                    activity?.let { context ->
+
+                        findPlaceCoordinates(
+                            context = context,
+                            placeName = placeName,
+                            address = placeAddress,
+                            city = placeCity,
+                            country = placeCountry
+                        ) { latitude, longitude ->
+
+                            // Updates the place only when valid coordinates exist.
+                            if (
+                                latitude != null &&
+                                longitude != null &&
+                                latitude in -90.0..90.0 &&
+                                longitude in -180.0..180.0
+                            ) {
+
+                                val placeIndex =
+                                    TravelogueStore.places.indexOfFirst {
+                                        it.id == newPlace.id
+                                    }
+
+                                if (placeIndex != -1) {
+                                    TravelogueStore.places[placeIndex] =
+                                        TravelogueStore.places[placeIndex].copy(
+                                            latitude = latitude,
+                                            longitude = longitude
+                                        )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

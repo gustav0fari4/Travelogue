@@ -9,28 +9,22 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -72,6 +66,7 @@ fun AddPlaceScreen(defaultCity: String){
     var placeName by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var city by remember { mutableStateOf(defaultCity) }
+    var country by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
@@ -117,12 +112,20 @@ fun AddPlaceScreen(defaultCity: String){
         Spacer(modifier = Modifier.height(16.dp))
 
         // The city is pre-filled from the current trip but can still be edited.
-        // The city is pre-filled from the current trip but can still be edited.
         TravelogueTextField(
             value = city,
             onValueChange = { city = it },
             label = "City",
             placeholder = "e.g. Tokyo"
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        TravelogueTextField(
+            value = country,
+            onValueChange = { country = it },
+            label = "Country",
+            placeholder = "e.g. Japan"
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -158,12 +161,14 @@ fun AddPlaceScreen(defaultCity: String){
                 if (
                     placeName.isNotBlank() &&
                     category.isNotBlank() &&
-                    city.isNotBlank()
+                    city.isNotBlank() &&
+                    country.isNotBlank()
                 ) {
                     val resultIntent = Intent().apply {
                         putExtra("placeName", placeName)
                         putExtra("placeCategory", category)
                         putExtra("placeCity", city)
+                        putExtra("placeCountry", country)
                         putExtra("placeAddress", address)
                         putExtra("placeNotes", notes)
                     }
