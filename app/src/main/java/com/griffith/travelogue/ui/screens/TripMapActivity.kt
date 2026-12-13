@@ -34,7 +34,7 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.griffith.travelogue.data.TravelogueStore
 import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.theme.TravelogueTheme
-
+import android.content.Intent
 
 class TripMapActivity : ComponentActivity() {
 
@@ -182,7 +182,36 @@ fun TripMapScreen(
                     Marker(
                         state = markerState,
                         title = place.name,
-                        snippet = "${place.city}, ${place.country}"
+                        snippet = "${place.city}, ${place.country}",
+
+                        // Opens Place Details when the marker is selected.
+                        onClick = {
+
+                            val intent = Intent(
+                                activity,
+                                PlaceDetailsActivity::class.java
+                            ).apply {
+                                putExtra("placeName", place.name)
+                                putExtra("placeCategory", place.category)
+                                putExtra("placeCity", place.city)
+                                putExtra("country", place.country)
+                                putExtra("placeAddress", place.address)
+                                putExtra("placeNotes", place.notes)
+                                putExtra("placeVisited", place.visited)
+
+                                place.latitude?.let {
+                                    putExtra("latitude", it)
+                                }
+
+                                place.longitude?.let {
+                                    putExtra("longitude", it)
+                                }
+                            }
+
+                            activity?.startActivity(intent)
+
+                            true
+                        }
                     )
                 }
             }
