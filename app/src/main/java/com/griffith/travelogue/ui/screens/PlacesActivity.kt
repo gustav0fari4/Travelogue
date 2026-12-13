@@ -48,10 +48,16 @@ import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.Executors
 import kotlin.collections.firstOrNull
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material3.Scaffold
 
-class PlacesActivity : ComponentActivity(){
+class PlacesActivity : ComponentActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?){
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
@@ -156,12 +162,22 @@ private fun findPlaceCoordinates(
 }
 
 @Composable
-fun PlacesScreen(tripId: Long,
-                 tripName:String,
-                city: String,
-                country: String) {
+fun PlacesScreen(
+    tripId: Long,
+    tripName: String,
+    city: String,
+    country: String
+) {
 
     val activity = LocalActivity.current
+
+    // Manages temporary feedback messages for the user.
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
+    // Allows Snackbar messages to be displayed asynchronously.
+    val coroutineScope = rememberCoroutineScope()
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val titleColor = MaterialTheme.colorScheme.onSurface
@@ -172,70 +188,80 @@ fun PlacesScreen(tripId: Long,
 
     // Opens AddPlaceActivity and receives the completed
     // place information when the user returns to this screen.
-    val addPlaceLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.let {
-                data ->
+    val addPlaceLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                result.data?.let { data ->
 
-                val placeName = data.getStringExtra("placeName").orEmpty()
-                val placeCategory = data.getStringExtra("placeCategory").orEmpty()
-                val placeCity = data.getStringExtra("placeCity").orEmpty()
+                    val placeName = data.getStringExtra("placeName").orEmpty()
+                    val placeCategory = data.getStringExtra("placeCategory").orEmpty()
+                    val placeCity = data.getStringExtra("placeCity").orEmpty()
 
-                // Receives the country entered for this specific place.
-                val placeCountry = data.getStringExtra("placeCountry").orEmpty()
+                    // Receives the country entered for this specific place.
+                    val placeCountry = data.getStringExtra("placeCountry").orEmpty()
 
-                val placeAddress = data.getStringExtra("placeAddress").orEmpty()
-                val placeNotes = data.getStringExtra("placeNotes").orEmpty()
+                    val placeAddress = data.getStringExtra("placeAddress").orEmpty()
+                    val placeNotes = data.getStringExtra("placeNotes").orEmpty()
 
-                // Creates a new manual Place with the initial
-                // status WANT TO VISIT and stores it in TravelogueStore.
-                if (placeName.isNotBlank()) {
+                    // Creates a new manual Place with the initial
+                    // status WANT TO VISIT and stores it in TravelogueStore.
+                    if (placeName.isNotBlank()) {
 
-                    // Saves the place immediately, without waiting for geocoding.
-                    val newPlace = TravelPlace(
-                        tripName = tripName,
-                        tripId = tripId,
-                        name = placeName,
-                        category = placeCategory,
-                        city = placeCity,
-                        country = placeCountry,
-                        address = placeAddress,
-                        notes = placeNotes,
-                        visited = false
-                    )
-
-                    TravelogueStore.addPlace(newPlace)
-
-                    // Searches for coordinates asynchronously.
-                    activity?.let { context ->
-
-                        findPlaceCoordinates(
-                            context = context,
-                            placeName = placeName,
-                            address = placeAddress,
+                        // Saves the place immediately, without waiting for geocoding.
+                        val newPlace = TravelPlace(
+                            tripName = tripName,
+                            tripId = tripId,
+                            name = placeName,
+                            category = placeCategory,
                             city = placeCity,
-                            country = placeCountry
-                        ) { latitude, longitude ->
+                            country = placeCountry,
+                            address = placeAddress,
+                            notes = placeNotes,
+                            visited = false
+                        )
 
-                            // Updates the place only when valid coordinates exist.
-                            if (
-                                latitude != null &&
-                                longitude != null &&
-                                latitude in -90.0..90.0 &&
-                                longitude in -180.0..180.0
-                            ) {
+                        TravelogueStore.addPlace(newPlace)
 
-                                val placeIndex =
-                                    TravelogueStore.places.indexOfFirst {
-                                        it.id == newPlace.id
+                        // Searches for coordinates asynchronously.
+                        activity?.let { context ->
+
+                            findPlaceCoordinates(
+                                context = context,
+                                placeName = placeName,
+                                address = placeAddress,
+                                city = placeCity,
+                                country = placeCountry
+                            ) { latitude, longitude ->
+
+                                // Updates the place only when valid coordinates exist.
+                                if (
+                                    latitude != null &&
+                                    longitude != null &&
+                                    latitude in -90.0..90.0 &&
+                                    longitude in -180.0..180.0
+                                ) {
+
+                                    val placeIndex =
+                                        TravelogueStore.places.indexOfFirst {
+                                            it.id == newPlace.id
+                                        }
+
+                                    if (placeIndex != -1) {
+                                        TravelogueStore.places[placeIndex] =
+                                            TravelogueStore.places[placeIndex].copy(
+                                                latitude = latitude,
+                                                longitude = longitude
+                                            )
                                     }
 
-                                if (placeIndex != -1) {
-                                    TravelogueStore.places[placeIndex] =
-                                        TravelogueStore.places[placeIndex].copy(
-                                            latitude = latitude,
-                                            longitude = longitude
+                                } else {
+
+                                    // The place remains saved even if geocoding fails.
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = "Place saved, but its location could not be found on the map."
                                         )
+                                    }
                                 }
                             }
                         }
@@ -243,7 +269,6 @@ fun PlacesScreen(tripId: Long,
                 }
             }
         }
-    }
 
     // Opens the Add Place form and pre-fills the current trip city.
     fun openAddPlaceScreen() {
@@ -254,102 +279,113 @@ fun PlacesScreen(tripId: Long,
         addPlaceLauncher.launch(intent)
     }
 
-    // Main scrollable layout for the Places screen.
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .background(backgroundColor)
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(start = 24.dp, top = 56.dp, end = 24.dp, bottom = 32.dp)
-    ) {
-        // Header with back navigation.
-        TravelogueHeader(
-            title = "PLACES",
-            onBackClick = {
-                activity?.finish()
-            }
-        )
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
+        containerColor = backgroundColor
+    ) { innerPadding ->
 
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Displays the current trip and destination information.
-        Text(
-            text = tripName.uppercase(),
-            color = titleColor,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = "$city, $country",
-            color = secondaryTextColor,
-            fontSize = 15.sp
-        )
-
-        Spacer(modifier = Modifier.height(36.dp))
-
-        Text(
-            text = "YOUR PLACES",
-            color = titleColor,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (tripPlaces.isEmpty()) {
-            // Shows an empty state when the trip has no manual
-            // or automatically generated places.
-            EmptyPlacesCard(
-                onAddPlace = {
-                    openAddPlaceScreen()
+        // Main scrollable layout for the Places screen.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(backgroundColor)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 24.dp, top = 56.dp, end = 24.dp, bottom = 32.dp)
+        ) {
+            // Header with back navigation.
+            TravelogueHeader(
+                title = "PLACES",
+                onBackClick = {
+                    activity?.finish()
                 }
             )
-        } else {
-            // Displays every Place associated with the current trip.
-            tripPlaces.forEach {
-                travelPlace -> PlaceCard(
-                travelPlace = travelPlace,
-                onOpenPlace = {
 
-                // Passes the selected Place information
-                        // to the Place Details screen.
-                        val intent = Intent(activity, PlaceDetailsActivity::class.java).apply{
-                            putExtra("placeName", travelPlace.name)
-                            putExtra("placeCategory", travelPlace.category)
-                            putExtra("placeCity", travelPlace.city)
-                            putExtra("country", travelPlace.country)
-                            putExtra("placeAddress", travelPlace.address)
-                            putExtra("placeNotes", travelPlace.notes)
-                            putExtra("placeVisited", travelPlace.visited)
+            Spacer(modifier = Modifier.height(28.dp))
 
-                            // Sends geographic coordinates when available.
-                            travelPlace.latitude?.let { latitude ->
-                                putExtra("latitude", latitude)
-                            }
+            // Displays the current trip and destination information.
+            Text(
+                text = tripName.uppercase(),
+                color = titleColor,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
 
-                            travelPlace.longitude?.let { longitude ->
-                                putExtra("longitude", longitude)
-                            }
-                        }
-                        activity?.startActivity(intent)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "$city, $country",
+                color = secondaryTextColor,
+                fontSize = 15.sp
+            )
+
+            Spacer(modifier = Modifier.height(36.dp))
+
+            Text(
+                text = "YOUR PLACES",
+                color = titleColor,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (tripPlaces.isEmpty()) {
+                // Shows an empty state when the trip has no manual
+                // or automatically generated places.
+                EmptyPlacesCard(
+                    onAddPlace = {
+                        openAddPlaceScreen()
                     }
                 )
+            } else {
+                // Displays every Place associated with the current trip.
+                tripPlaces.forEach { travelPlace ->
+                    PlaceCard(
+                        travelPlace = travelPlace,
+                        onOpenPlace = {
 
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            // Opens the Add Place screen.
-            TravelogueButton(
-                text = "+ ADD PLACE",
-                onClick = {
-                    openAddPlaceScreen()
+                            // Passes the selected Place information
+                            // to the Place Details screen.
+                            val intent = Intent(activity, PlaceDetailsActivity::class.java).apply {
+                                putExtra("placeName", travelPlace.name)
+                                putExtra("placeCategory", travelPlace.category)
+                                putExtra("placeCity", travelPlace.city)
+                                putExtra("country", travelPlace.country)
+                                putExtra("placeAddress", travelPlace.address)
+                                putExtra("placeNotes", travelPlace.notes)
+                                putExtra("placeVisited", travelPlace.visited)
+
+                                // Sends geographic coordinates when available.
+                                travelPlace.latitude?.let { latitude ->
+                                    putExtra("latitude", latitude)
+                                }
+
+                                travelPlace.longitude?.let { longitude ->
+                                    putExtra("longitude", longitude)
+                                }
+                            }
+                            activity?.startActivity(intent)
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
-            )
+                // Opens the Add Place screen.
+                TravelogueButton(
+                    text = "+ ADD PLACE",
+                    onClick = {
+                        openAddPlaceScreen()
+                    }
+                )
+            }
         }
     }
 }
+
 
 // Displays the initial Places state and allows
 // the user to add the first Place manually
@@ -366,7 +402,8 @@ private fun EmptyPlacesCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -416,14 +453,22 @@ private fun PlaceCard(
     val secondaryTextColor = TravelogueSecondaryText
     // Makes the entire card selectable instead of requiring
     // a separate Open Details button.
-    Card(modifier = Modifier.fillMaxWidth().clickable { onOpenPlace() },
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpenPlace() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ){
-        Column(modifier = Modifier.fillMaxWidth().padding(22.dp)) {
-            Text(text = travelPlace.category.uppercase(),
-                color = if (travelPlace.visited){
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(22.dp)
+        ) {
+            Text(
+                text = travelPlace.category.uppercase(),
+                color = if (travelPlace.visited) {
                     visitedGreen
                 } else {
                     primaryBlue
@@ -434,7 +479,8 @@ private fun PlaceCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(text = travelPlace.name,
+            Text(
+                text = travelPlace.name,
                 color = titleColor,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
@@ -442,25 +488,28 @@ private fun PlaceCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(text = travelPlace.city,
+            Text(
+                text = travelPlace.city,
                 color = secondaryTextColor,
                 fontSize = 14.sp
             )
 
             // Optional address and notes are displayed only when available.
-            if(travelPlace.address.isNotBlank()){
+            if (travelPlace.address.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Text(text = travelPlace.address,
+                Text(
+                    text = travelPlace.address,
                     color = secondaryTextColor,
                     fontSize = 14.sp
                 )
             }
 
-            if(travelPlace.notes.isNotBlank()){
+            if (travelPlace.notes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(text = travelPlace.notes,
+                Text(
+                    text = travelPlace.notes,
                     color = secondaryTextColor,
                     fontSize = 14.sp
                 )
@@ -471,12 +520,12 @@ private fun PlaceCard(
             // Uses green for visited places and blue for places
             // that are still marked as WANT TO VISIT.
             Text(
-                text = if(travelPlace.visited){
+                text = if (travelPlace.visited) {
                     "VISITED"
                 } else {
                     "WANT TO VISIT"
                 },
-                color = if(travelPlace.visited){
+                color = if (travelPlace.visited) {
                     visitedGreen
                 } else {
                     primaryBlue
@@ -491,9 +540,9 @@ private fun PlaceCard(
 
 @Preview(showBackground = true)
 @Composable
-fun PlacesScreenPreview(){
+fun PlacesScreenPreview() {
 
-    TravelogueTheme{
+    TravelogueTheme {
         PlacesScreen(
             tripId = 1L,
             tripName = "Japan Dream",

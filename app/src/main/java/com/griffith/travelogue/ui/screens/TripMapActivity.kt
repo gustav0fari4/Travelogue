@@ -1,5 +1,6 @@
 package com.griffith.travelogue.ui.screens
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -34,7 +35,6 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.griffith.travelogue.data.TravelogueStore
 import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.theme.TravelogueTheme
-import android.content.Intent
 
 class TripMapActivity : ComponentActivity() {
 

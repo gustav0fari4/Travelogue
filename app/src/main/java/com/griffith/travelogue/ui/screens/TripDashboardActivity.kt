@@ -48,7 +48,6 @@ import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.utils.formatDateInput
 import com.griffith.travelogue.utils.parseDate
-import kotlin.jvm.java
 
 class TripDashboardActivity : ComponentActivity() {
 
@@ -175,66 +174,61 @@ fun TripDashboardScreen(
     val cityEndParsed = parseDate(newCityEndDate)
 
     // Dates are optional, but must be provided together.
-    val cityDatesAreEmpty =
-        newCityStartDate.isBlank() && newCityEndDate.isBlank()
+    val cityDatesAreEmpty = newCityStartDate.isBlank() && newCityEndDate.isBlank()
 
-    val cityDatesAreComplete =
-        newCityStartDate.isNotBlank() && newCityEndDate.isNotBlank()
+    val cityDatesAreComplete = newCityStartDate.isNotBlank() && newCityEndDate.isNotBlank()
 
     // Checks that both dates are valid and within the trip period.
     val cityDateRangeIsValid =
-        cityStartParsed != null &&
-                cityEndParsed != null &&
-                tripStartParsed != null &&
-                tripEndParsed != null &&
-                !cityEndParsed.before(cityStartParsed) &&
-                !cityStartParsed.before(tripStartParsed) &&
-                !cityEndParsed.after(tripEndParsed)
+        cityStartParsed != null && cityEndParsed != null && tripStartParsed != null && tripEndParsed != null && !cityEndParsed.before(
+            cityStartParsed
+        ) && !cityStartParsed.before(tripStartParsed) && !cityEndParsed.after(tripEndParsed)
 
     // Enables saving when dates are empty or form a valid range.
     val canSaveCity =
-        newCityName.isNotBlank() &&
-                (
-                        cityDatesAreEmpty ||
-                                (cityDatesAreComplete && cityDateRangeIsValid)
-                        )
+        newCityName.isNotBlank() && (cityDatesAreEmpty || (cityDatesAreComplete && cityDateRangeIsValid))
 
     // Main scrollable layout for the Trip Dashboard.
-    Column(modifier = Modifier.fillMaxSize()
-        .background(backgroundColor)
-        .verticalScroll(rememberScrollState())
-        .navigationBarsPadding()
-        .padding(start = 24.dp, top = 56.dp, end = 24.dp, bottom = 32.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor)
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(start = 24.dp, top = 56.dp, end = 24.dp, bottom = 32.dp)
+    ) {
         // Header with back navigation.
         TravelogueHeader(
-            title = "TRIP DASHBOARD",
-            onBackClick = {
+            title = "TRIP DASHBOARD", onBackClick = {
                 activity?.finish()
-            }
-        )
+            })
 
         Spacer(modifier = Modifier.height(28.dp))
 
         // Displays the main information for the current trip.
         // Trip Name
-        Text(text = currentTripName.uppercase(),
+        Text(
+            text = currentTripName.uppercase(),
             color = titleColor,
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold)
+            fontWeight = FontWeight.Bold
+        )
 
         Spacer(modifier = Modifier.height(6.dp))
 
         // Destination
-        Text(text = "$currentCity, $currentCountry",
-            color = secondaryTextColor,
-            fontSize = 17.sp)
+        Text(
+            text = "$currentCity, $currentCountry", color = secondaryTextColor, fontSize = 17.sp
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
 
         // Travel dates
-        Text(text = "$currentStartDate - $currentEndDate",
+        Text(
+            text = "$currentStartDate - $currentEndDate",
             color = secondaryTextColor,
-            fontSize = 15.sp)
+            fontSize = 15.sp
+        )
 
         Spacer(modifier = Modifier.height(32.dp))
 
@@ -251,8 +245,7 @@ fun TripDashboardScreen(
         tripCities.forEach { travelCity ->
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "📍 ${travelCity.name}",
@@ -264,10 +257,8 @@ fun TripDashboardScreen(
                 TextButton(
                     // The primary city can only be edited through Edit Trip.
                     enabled = !travelCity.name.equals(
-                        currentCity,
-                        ignoreCase = true
-                    ),
-                    onClick = {
+                        currentCity, ignoreCase = true
+                    ), onClick = {
                         // Loads the selected city into the form.
                         editingCityId = travelCity.id
                         newCityName = travelCity.name
@@ -276,14 +267,12 @@ fun TripDashboardScreen(
 
                         cityErrorMessage = ""
                         showAddCityForm = true
-                    }
-                ) {
+                    }) {
                     Text(
-                        text = "EDIT",
-                        color = if (travelCity.name.equals(
-                                currentCity,
-                                ignoreCase = true
-                            )) {
+                        text = "EDIT", color = if (travelCity.name.equals(
+                                currentCity, ignoreCase = true
+                            )
+                        ) {
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                         } else {
                             MaterialTheme.colorScheme.primary
@@ -294,13 +283,10 @@ fun TripDashboardScreen(
                 // Prevents deleting the trip's primary city.
                 TextButton(
                     enabled = !travelCity.name.equals(
-                        currentCity,
-                        ignoreCase = true
-                    ),
-                    onClick = {
+                        currentCity, ignoreCase = true
+                    ), onClick = {
                         cityPendingDeletion = travelCity
-                    }
-                ) {
+                    }) {
                     Text(
                         text = "DELETE",
                         color = if (travelCity.name.equals(currentCity, ignoreCase = true)) {
@@ -312,11 +298,8 @@ fun TripDashboardScreen(
                 }
             }
 
-                // Displays the city dates when available.
-            if (
-                travelCity.startDate.isNotBlank() &&
-                travelCity.endDate.isNotBlank()
-            ) {
+            // Displays the city dates when available.
+            if (travelCity.startDate.isNotBlank() && travelCity.endDate.isNotBlank()) {
                 Text(
                     text = "${travelCity.startDate} - ${travelCity.endDate}",
                     color = secondaryTextColor,
@@ -330,8 +313,7 @@ fun TripDashboardScreen(
 
         // Shows or hides the Add City form.
         TravelogueButton(
-            text = if (showAddCityForm) "CANCEL" else "+ ADD CITY",
-            onClick = {
+            text = if (showAddCityForm) "CANCEL" else "+ ADD CITY", onClick = {
                 showAddCityForm = !showAddCityForm
 
                 // Clears all fields when opening or cancelling.
@@ -340,21 +322,17 @@ fun TripDashboardScreen(
                 newCityEndDate = ""
                 editingCityId = null
                 cityErrorMessage = ""
-            }
-        )
+            })
 
         if (showAddCityForm) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
             TravelogueTextField(
-                value = newCityName,
-                onValueChange = {
+                value = newCityName, onValueChange = {
                     newCityName = it
                     cityErrorMessage = ""
-                },
-                label = "City",
-                placeholder = "e.g. Kyoto"
+                }, label = "City", placeholder = "e.g. Kyoto"
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -436,11 +414,9 @@ fun TripDashboardScreen(
 
                     } else {
                         cityErrorMessage =
-                            "Unable to save city. Check that the city name is not duplicated " +
-                                    "and that all existing activities fit within the selected dates."
+                            "Unable to save city. Check that the city name is not duplicated " + "and that all existing activities fit within the selected dates."
                     }
-                }
-            )
+                })
 
             if (cityErrorMessage.isNotBlank()) {
 
@@ -457,10 +433,9 @@ fun TripDashboardScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(text = "YOUR TRIP",
-            color = titleColor,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold)
+        Text(
+            text = "YOUR TRIP", color = titleColor, fontSize = 18.sp, fontWeight = FontWeight.Bold
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -473,8 +448,7 @@ fun TripDashboardScreen(
 
                 // Passes the current trip information to ItineraryActivity.
                 val intent = Intent(
-                    activity,
-                    ItineraryActivity::class.java
+                    activity, ItineraryActivity::class.java
                 ).apply {
                     putExtra("tripId", tripId)
                     putExtra("tripName", currentTripName)
@@ -485,8 +459,7 @@ fun TripDashboardScreen(
                 }
 
                 activity?.startActivity(intent)
-            }
-        )
+            })
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -499,8 +472,7 @@ fun TripDashboardScreen(
 
                 // Passes the trip information to PlacesActivity.
                 val intent = Intent(
-                    activity,
-                    PlacesActivity::class.java
+                    activity, PlacesActivity::class.java
                 ).apply {
                     putExtra("tripId", tripId)
                     putExtra("tripName", currentTripName)
@@ -509,139 +481,11 @@ fun TripDashboardScreen(
                 }
 
                 activity?.startActivity(intent)
-            }
-        )
+            })
 
         // Displays trip notes only when the user provided them.
         if (currentNotes.isNotBlank()) {
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Text(text = "TRIP NOTES",
-                color = titleColor,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Card(modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-
-                Text(
-                    text = currentNotes,
-                    color = secondaryTextColor,
-                    fontSize = 15.sp,
-                    modifier = Modifier.padding(20.dp)
-                )
-            }
-        }
-        // Space between Trip Notes and the Home button.
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Opens the Create Trip screen in Edit Mode.
-        TravelogueButton(
-            text = "EDIT TRIP",
-            onClick = {
-
-                val intent = Intent(
-                    activity,
-                    CreateTripActivity::class.java
-                ).apply {
-                    putExtra("editingTripId", tripId)
-                }
-
-                activity?.startActivity(intent)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Returns directly to the Home screen.
-        TravelogueButton(
-            text = "BACK TO HOME",
-            onClick = {
-                val intent = Intent(
-                    activity,
-                    MainActivity::class.java
-                ).apply {
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                }
-
-                activity?.startActivity(intent)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Opens a confirmation dialog before deleting the trip.
-        TravelogueButton(
-            text = "DELETE TRIP",
-            onClick = {
-                showDeleteTripDialog = true
-            }
-        )
-
-        // Confirms the deletion of the current trip.
-        if (showDeleteTripDialog) {
-
-            AlertDialog(
-                onDismissRequest = {
-                    showDeleteTripDialog = false
-                },
-                title = {
-                    Text("Delete Trip")
-                },
-                text = {
-                    Text(
-                        "Are you sure you want to delete $currentTripName? " +
-                                "All associated cities, activities and places " +
-                                "will also be deleted. This action cannot be undone."
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-
-                            val tripDeleted = TravelogueStore.deleteTrip(tripId)
-
-                            if (tripDeleted) {
-
-                                // Returns to Home after deleting the trip.
-                                val intent = Intent(
-                                    activity,
-                                    MainActivity::class.java
-                                ).apply {
-                                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                }
-
-                                activity?.startActivity(intent)
-                                activity?.finish()
-                            }
-
-                            showDeleteTripDialog = false
-                        }
-                    ) {
-                        Text(
-                            text = "DELETE",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showDeleteTripDialog = false
-                        }
-                    ) {
-                        Text("CANCEL")
-                    }
-                }
-            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -655,16 +499,14 @@ fun TripDashboardScreen(
 
                 // Opens the map for the selected trip.
                 val intent = Intent(
-                    activity,
-                    TripMapActivity::class.java
+                    activity, TripMapActivity::class.java
                 ).apply {
                     putExtra("tripId", tripId)
                     putExtra("tripName", currentTripName)
                 }
 
                 activity?.startActivity(intent)
-            }
-        )
+            })
 
         // Displays feedback when city deletion is rejected.
         if (cityDeletionError.isNotBlank()) {
@@ -672,87 +514,174 @@ fun TripDashboardScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = cityDeletionError,
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp
+                text = cityDeletionError, color = MaterialTheme.colorScheme.error, fontSize = 14.sp
             )
         }
 
         // Displays an error dialog when city deletion is rejected.
         if (cityDeletionError.isNotBlank()) {
 
-            AlertDialog(
-                onDismissRequest = {
-                    cityDeletionError = ""
-                },
-                title = {
-                    Text("Unable to Delete City")
-                },
-                text = {
-                    Text(cityDeletionError)
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            cityDeletionError = ""
-                        }
-                    ) {
-                        Text("OK")
-                    }
+            AlertDialog(onDismissRequest = {
+                cityDeletionError = ""
+            }, title = {
+                Text("Unable to Delete City")
+            }, text = {
+                Text(cityDeletionError)
+            }, confirmButton = {
+                TextButton(
+                    onClick = {
+                        cityDeletionError = ""
+                    }) {
+                    Text("OK")
                 }
+            })
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "TRIP NOTES", color = titleColor, fontSize = 18.sp, fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+
+            Text(
+                text = currentNotes,
+                color = secondaryTextColor,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(20.dp)
             )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Opens the Create Trip screen in Edit Mode.
+        TravelogueButton(
+            text = "EDIT TRIP", onClick = {
+
+                val intent = Intent(
+                    activity, CreateTripActivity::class.java
+                ).apply {
+                    putExtra("editingTripId", tripId)
+                }
+
+                activity?.startActivity(intent)
+            })
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Returns directly to the Home screen.
+        TravelogueButton(
+            text = "BACK TO HOME", onClick = {
+                val intent = Intent(
+                    activity, MainActivity::class.java
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+
+                activity?.startActivity(intent)
+            })
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Opens a confirmation dialog before deleting the trip.
+        TravelogueButton(
+            text = "DELETE TRIP", onClick = {
+                showDeleteTripDialog = true
+            })
+
+        // Confirms the deletion of the current trip.
+        if (showDeleteTripDialog) {
+
+            AlertDialog(onDismissRequest = {
+                showDeleteTripDialog = false
+            }, title = {
+                Text("Delete Trip")
+            }, text = {
+                Text(
+                    "Are you sure you want to delete $currentTripName? " + "All associated cities, activities and places " + "will also be deleted. This action cannot be undone."
+                )
+            }, confirmButton = {
+                TextButton(
+                    onClick = {
+
+                        val tripDeleted = TravelogueStore.deleteTrip(tripId)
+
+                        if (tripDeleted) {
+
+                            // Returns to Home after deleting the trip.
+                            val intent = Intent(
+                                activity, MainActivity::class.java
+                            ).apply {
+                                flags =
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            }
+
+                            activity?.startActivity(intent)
+                            activity?.finish()
+                        }
+
+                        showDeleteTripDialog = false
+                    }) {
+                    Text(
+                        text = "DELETE", color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }, dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteTripDialog = false
+                    }) {
+                    Text("CANCEL")
+                }
+            })
         }
 
         // Shows a confirmation dialog before deleting a city.
         cityPendingDeletion?.let { selectedCity ->
 
-            AlertDialog(
-                onDismissRequest = {
-                    cityPendingDeletion = null
-                },
-                title = {
-                    Text("Delete City")
-                },
-                text = {
+            AlertDialog(onDismissRequest = {
+                cityPendingDeletion = null
+            }, title = {
+                Text("Delete City")
+            }, text = {
+                Text(
+                    "Are you sure you want to delete ${selectedCity.name}? " + "This action cannot be undone."
+                )
+            }, confirmButton = {
+                TextButton(
+                    onClick = {
+
+                        val cityDeleted = TravelogueStore.deleteCity(selectedCity.id)
+
+                        if (cityDeleted) {
+                            cityDeletionError = ""
+                        } else {
+                            cityDeletionError =
+                                "This city cannot be deleted because it has " + "associated activities or places."
+                        }
+
+                        // Closes the confirmation dialog.
+                        cityPendingDeletion = null
+                    }) {
                     Text(
-                        "Are you sure you want to delete ${selectedCity.name}? " +
-                                "This action cannot be undone."
+                        text = "DELETE", color = MaterialTheme.colorScheme.error
                     )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-
-                            val cityDeleted = TravelogueStore.deleteCity(selectedCity.id)
-
-                            if (cityDeleted) {
-                                cityDeletionError = ""
-                            } else {
-                                cityDeletionError =
-                                    "This city cannot be deleted because it has " +
-                                            "associated activities or places."
-                            }
-
-                            // Closes the confirmation dialog.
-                            cityPendingDeletion = null
-                        }
-                    ) {
-                        Text(
-                            text = "DELETE",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            cityPendingDeletion = null
-                        }
-                    ) {
-                        Text("CANCEL")
-                    }
                 }
-            )
+            }, dismissButton = {
+                TextButton(
+                    onClick = {
+                        cityPendingDeletion = null
+                    }) {
+                    Text("CANCEL")
+                }
+            })
         }
 
     }
@@ -760,9 +689,9 @@ fun TripDashboardScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun TripDashboardScreenPreview(){
+fun TripDashboardScreenPreview() {
 
-    TravelogueTheme{
+    TravelogueTheme {
         TripDashboardScreen(
             tripId = 1L,
             tripName = "Japan Holiday",
