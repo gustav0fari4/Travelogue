@@ -109,7 +109,20 @@ fun PlacesScreen(tripId: Long,
                             country = country,
                             address = placeAddress,
                             notes = placeNotes,
-                            visited = false
+                            visited = false,
+
+                            // Temporary coordinates for testing Tokyo Tower.
+                            latitude = if (placeName.equals("Tokyo Tower", ignoreCase = true)) {
+                                35.6586
+                            } else {
+                                null
+                            },
+
+                            longitude = if (placeName.equals("Tokyo Tower", ignoreCase = true)) {
+                                139.7454
+                            } else {
+                                null
+                            }
                         )
                     )
                 }
@@ -189,13 +202,22 @@ fun PlacesScreen(tripId: Long,
                 // Passes the selected Place information
                         // to the Place Details screen.
                         val intent = Intent(activity, PlaceDetailsActivity::class.java).apply{
-                                putExtra("placeName", travelPlace.name)
-                                putExtra("placeCategory", travelPlace.category)
-                                putExtra("placeCity", travelPlace.city)
-                                putExtra("country", travelPlace.country)
-                                putExtra("placeAddress", travelPlace.address)
-                                putExtra("placeNotes", travelPlace.notes)
-                                putExtra("placeVisited", travelPlace.visited)
+                            putExtra("placeName", travelPlace.name)
+                            putExtra("placeCategory", travelPlace.category)
+                            putExtra("placeCity", travelPlace.city)
+                            putExtra("country", travelPlace.country)
+                            putExtra("placeAddress", travelPlace.address)
+                            putExtra("placeNotes", travelPlace.notes)
+                            putExtra("placeVisited", travelPlace.visited)
+
+                            // Sends geographic coordinates when available.
+                            travelPlace.latitude?.let { latitude ->
+                                putExtra("latitude", latitude)
+                            }
+
+                            travelPlace.longitude?.let { longitude ->
+                                putExtra("longitude", longitude)
+                            }
                         }
                         activity?.startActivity(intent)
                     }

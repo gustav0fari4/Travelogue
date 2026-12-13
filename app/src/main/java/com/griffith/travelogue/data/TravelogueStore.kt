@@ -59,7 +59,11 @@ data class TravelPlace(val id: Long = TravelogueStore.generateId(),
                        val address: String,
                        val notes: String,
                        val visited: Boolean = false,
-                       val sourceActivityId: Long? = null
+                       val sourceActivityId: Long? = null,
+
+                        // Geographic coordinates used to display the place on a map.
+                       val latitude: Double? = null,
+                       val longitude: Double? = null
 )
 
 // Provides a shared in-memory data store for activities and places.

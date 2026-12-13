@@ -32,6 +32,13 @@ import com.griffith.travelogue.ui.components.TravelogueHeader
 import com.griffith.travelogue.ui.theme.TravelogueSecondaryText
 import com.griffith.travelogue.ui.theme.TravelogueTheme
 import com.griffith.travelogue.ui.theme.TravelogueVisitedGreen
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.android.gms.maps.model.CameraPosition
 
 class PlaceDetailsActivity : ComponentActivity(){
 
@@ -47,6 +54,20 @@ class PlaceDetailsActivity : ComponentActivity(){
         val country = intent.getStringExtra("country") ?: ""
         val placeAddress = intent.getStringExtra("placeAddress") ?: ""
         val placeNotes = intent.getStringExtra("placeNotes") ?: ""
+
+        // Receives the geographic coordinates of the selected place.
+        val latitude = if (intent.hasExtra("latitude")) {
+            intent.getDoubleExtra("latitude", 0.0)
+        } else {
+            null
+        }
+
+        val longitude = if (intent.hasExtra("longitude")) {
+            intent.getDoubleExtra("longitude", 0.0)
+        } else {
+            null
+        }
+
         // Determines whether the place has already been visited
         // or is still marked as Want to Visit.
         val placeVisited = intent.getBooleanExtra("placeVisited", false)
@@ -60,7 +81,9 @@ class PlaceDetailsActivity : ComponentActivity(){
                     country = country,
                     placeAddress = placeAddress,
                     placeNotes = placeNotes,
-                    placeVisited = placeVisited
+                    placeVisited = placeVisited,
+                    latitude = latitude,
+                    longitude = longitude
                 )
             }
         }
@@ -76,7 +99,9 @@ fun PlaceDetailsScreen(placeName: String,
                       country: String,
                       placeAddress: String,
                       placeNotes: String,
-                       placeVisited: Boolean
+                       placeVisited: Boolean,
+                       latitude: Double? = null,
+                       longitude: Double? = null
 ) {
 
     val activity = LocalActivity.current
@@ -216,7 +241,46 @@ fun PlaceDetailsScreen(placeName: String,
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Shares the selected place using Android's native sharing system.
+        // Displays the selected place on Google Maps when coordinates exist.
+        if (latitude != null && longitude != null &&
+            latitude in -90.0..90.0 &&
+            longitude in -180.0..180.0
+        ) {
+
+            val placeLocation = LatLng(latitude, longitude)
+
+            val cameraPositionState = rememberCameraPositionState {
+                position = CameraPosition.fromLatLngZoom(
+                    placeLocation,
+                    15f
+                )
+            }
+
+            Text(
+                text = "LOCATION",
+                color = secondaryTextColor,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            GoogleMap(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp),
+                cameraPositionState = cameraPositionState
+            ) {
+                Marker(
+                    state = MarkerState(position = placeLocation),
+                    title = placeName
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+// Shares the selected place using Android's native sharing system.
         TravelogueButton(
             text = "SHARE PLACE",
             onClick = {
